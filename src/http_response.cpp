@@ -11,78 +11,78 @@ using namespace sysstr;
 using StatusRecord = std::tuple<int, const char8_t *, const char8_t *>;
 
 static const StatusRecord g_statuses[] = {
-    {200, u8"HTTP/1.0 200 OK\r\n", u8""},
-    {201, u8"HTTP/1.0 201 Created\r\n",
+    {200, u8"HTTP/1.1 200 OK\r\n", u8""},
+    {201, u8"HTTP/1.1 201 Created\r\n",
             u8"<html>"
             "<head><title>Created</title></head>"
             "<body><h1>201 Created</h1></body>"
             "</html>"},
-    {202, u8"HTTP/1.0 202 Accepted\r\n",
+    {202, u8"HTTP/1.1 202 Accepted\r\n",
             u8"<html>"
             "<head><title>Accepted</title></head>"
             "<body><h1>202 Accepted</h1></body>"
             "</html>"},
-    {204, u8"HTTP/1.0 204 No Content\r\n",
+    {204, u8"HTTP/1.1 204 No Content\r\n",
             u8"<html>"
             "<head><title>No Content</title></head>"
             "<body><h1>204 Content</h1></body>"
             "</html>"},
-    {300, u8"HTTP/1.0 300 Multiple Choices\r\n",
+    {300, u8"HTTP/1.1 300 Multiple Choices\r\n",
             u8"<html>"
             "<head><title>Multiple Choices</title></head>"
             "<body><h1>300 Multiple Choices</h1></body>"
             "</html>"},
-    {301, u8"HTTP/1.0 301 Moved Permanently\r\n",
+    {301, u8"HTTP/1.1 301 Moved Permanently\r\n",
             u8"<html>"
             "<head><title>Moved Permanently</title></head>"
             "<body><h1>301 Moved Permanently</h1></body>"
             "</html>"},
-    {302, u8"HTTP/1.0 302 Moved Temporarily\r\n",
+    {302, u8"HTTP/1.1 302 Moved Temporarily\r\n",
             u8"<html>"
             "<head><title>Moved Temporarily</title></head>"
             "<body><h1>302 Moved Temporarily</h1></body>"
             "</html>"},
-    {304, u8"HTTP/1.0 304 Not Modified\r\n",
+    {304, u8"HTTP/1.1 304 Not Modified\r\n",
             u8"<html>"
             "<head><title>Not Modified</title></head>"
             "<body><h1>304 Not Modified</h1></body>"
             "</html>"},
-    {400, u8"HTTP/1.0 400 Bad Request\r\n",
+    {400, u8"HTTP/1.1 400 Bad Request\r\n",
             u8"<html>"
             "<head><title>Bad Request</title></head>"
             "<body><h1>400 Bad Request</h1></body>"
             "</html>"},
-    {401, u8"HTTP/1.0 401 Unauthorized\r\n",
+    {401, u8"HTTP/1.1 401 Unauthorized\r\n",
             u8"<html>"
             "<head><title>Unauthorized</title></head>"
             "<body><h1>401 Unauthorized</h1></body>"
             "</html>"},
-    {403, u8"HTTP/1.0 403 Forbidden\r\n",
+    {403, u8"HTTP/1.1 403 Forbidden\r\n",
             u8"<html>"
             "<head><title>Forbidden</title></head>"
             "<body><h1>403 Forbidden</h1></body>"
             "</html>"},
-    {404, u8"HTTP/1.0 404 Not Found\r\n",
+    {404, u8"HTTP/1.1 404 Not Found\r\n",
             u8"<html>"
             "<head><title>Not Found</title></head>"
             "<body><h1>404 Not Found</h1></body>"
             "</html>"},
-    {500, u8"HTTP/1.0 500 Internal Server Error\r\n",
+    {500, u8"HTTP/1.1 500 Internal Server Error\r\n",
             u8"<html>"
             "<head><title>Internal Server Error</title></head>"
             "<body><h1>500 Internal Server Error</h1></body>"
             "</html>"},
-    {501, u8"HTTP/1.0 501 Not Implemented\r\n",
+    {501, u8"HTTP/1.1 501 Not Implemented\r\n",
             u8"<html>"
             "<head><title>Not Implemented</title></head>"
             "<body><h1>501 Not Implemented</h1></body>"
             "</html>"},
-    {502, u8"HTTP/1.0 502 Bad Gateway\r\n",
+    {502, u8"HTTP/1.1 502 Bad Gateway\r\n",
             u8"<html>"
             "<head><title>Bad Gateway</title></head>"
             "<body><h1>502 Bad Gateway</h1></body>"
             "</html>"},
-    {503, u8"HTTP/1.0 503 Service Unavailable\r\n",
+    {503, u8"HTTP/1.1 503 Service Unavailable\r\n",
             u8"<html>"
             "<head><title>Service Unavailable</title></head>"
             "<body><h1>503 Service Unavailable</h1></body>"

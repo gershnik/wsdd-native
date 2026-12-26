@@ -54,6 +54,13 @@ public:
         return m_response.makeBuffers();
     }
 
+    void setLast(bool isLast) {
+        if (isLast)
+            m_response.addHeader("Connection", "close");
+        else
+            m_response.addHeader("Connection", "keep-alive");
+    }
+
 private:
     auto parseHeader(const std::byte * first, const std::byte * last) -> std::pair<ParseResult, const std::byte *>;
     auto parseBody(const std::byte * first, const std::byte * last) -> std::pair<ParseResult, const std::byte *>;
@@ -321,6 +328,7 @@ void HttpConnection::read() {
             read();
         } else {
             auto last = parseRes == ParseResult::Error || m_perRequest->shouldClose();
+            m_perRequest->setLast(last);
             write(last);
         }
     });
