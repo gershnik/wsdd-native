@@ -158,15 +158,12 @@ void HttpServerImpl::accept() {
         if (!m_handler)
             return;
         if (ec) {
-            if (ec != asio::error::operation_aborted) {
-                WSDLOG_ERROR("{}: error accepting: {}", m_serverDesc, ec.message());
-                m_handler->onFatalHttpError();
-            }
-            
-            return;
+            if (ec == asio::error::operation_aborted)
+                return;
+            WSDLOG_ERROR("{}: error accepting: {}", m_serverDesc, ec.message());
+        } else {
+            handleConnection(std::move(socket));
         }
-        
-        handleConnection(std::move(socket));
         accept();
     });
 }
