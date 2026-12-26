@@ -14,11 +14,11 @@
         "md5": "fb227b184113fc8265efa3215c8e19d8"
     },
     "fmt": {
-        "version": "ec3aa082b5df5b3bf57add08f065d8a74fe75bc9",
+        "version": "12.1.0",
         "url": "https://github.com/fmtlib/fmt/tarball/${version}",
         "homepage": "https://github.com/fmtlib/fmt",
-        "sha256": "edee592c4d940d9c796e1bc263cbf071935bbd0eb7debf326ca90ffe80a3b1b4",
-        "md5": "7ca8b16d1b5b647d73e21b766f23352f"
+        "sha256": "882f71002bff720ca6d0dbebd0952684da8fb521b0b448277a36f3759518afcb",
+        "md5": "3638c6732b795a3eb4c9c7e2db1cca7d"
     },
     "isptr": {
         "version": "v1.14",

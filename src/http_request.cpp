@@ -37,9 +37,9 @@ public:
 
         friend auto operator==(const iterator & lhs, const iterator & rhs) -> bool = default;
 
-        friend auto operator==(const iterator & lhs, nullptr_t) -> bool 
+        friend auto operator==(const iterator & lhs, std::nullptr_t) -> bool 
             { return lhs.m_current == lhs.m_last; }
-        friend auto operator==(nullptr_t, const iterator & rhs) -> bool 
+        friend auto operator==(std::nullptr_t, const iterator & rhs) -> bool 
             { return rhs.m_current == rhs.m_last; }
 
     private:

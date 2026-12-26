@@ -88,9 +88,9 @@ public:
 
         friend auto operator==(const ParamIterator & lhs, const ParamIterator & rhs) -> bool = default;
 
-        friend auto operator==(const ParamIterator & lhs, nullptr_t) -> bool 
+        friend auto operator==(const ParamIterator & lhs, std::nullptr_t) -> bool 
             { return lhs.m_current == lhs.m_last; }
-        friend auto operator==(nullptr_t, const ParamIterator & rhs) -> bool 
+        friend auto operator==(std::nullptr_t, const ParamIterator & rhs) -> bool 
             { return rhs.m_current == rhs.m_last; }
 
     private:

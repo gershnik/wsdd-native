@@ -187,7 +187,7 @@ void FmtSucksBufferSystemD::flush(bool final) {
     //      input is severity-prefixed by caller
     std::span<char> src(data(), size());
     while (!src.empty()) {
-        auto eol = std::ranges::find(src, '\n');
+        auto eol = std::find(src.begin(), src.end(), '\n');
         if (eol == src.end() || (final && eol == src.end() - 1)) {
             writePartial(src);
             break;
