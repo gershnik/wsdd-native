@@ -93,14 +93,13 @@ private:
         http_version_major,
         http_version_minor_start,
         http_version_minor,
-        expecting_newline_1,
+        expecting_method_end_lf,
         header_line_start,
-        header_lws,
         header_name,
         space_before_header_value,
         header_value,
-        expecting_newline_2,
-        expecting_newline_3
+        expecting_line_end_lf,
+        expecting_end_lf
     } m_state = method_start;
 
     sys_string_builder m_methodBuilder;

@@ -151,7 +151,7 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
                 return Bad;
             req.versionMajor = m_versionMajor;
             req.versionMinor = m_versionMinor;
-            m_state = expecting_newline_1;
+            m_state = expecting_method_end_lf;
             return Indeterminate;
         }
         if (isDigit(input)) {
@@ -163,7 +163,7 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
         }
         return Bad;
 
-    case expecting_newline_1:
+    case expecting_method_end_lf:
         if (input == u8'\n') {
             m_state = header_line_start;
             return Indeterminate;
@@ -172,11 +172,7 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
     
     case header_line_start:
         if (input == u8'\r') {
-            m_state = expecting_newline_3;
-            return Indeterminate;
-        }
-        if (!m_headerValueBuilder.empty() && (input == u8' ' || input == u8'\t')) {
-            m_state = header_lws;
+            m_state = expecting_end_lf;
             return Indeterminate;
         }
         if (!isChar(input) || isCtl(input) || isTSpecial(input))
@@ -187,24 +183,6 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
         m_headerNameBuilder.append(input);
         ++m_totalHeadersSize;
         m_state = header_name;
-        return Indeterminate;
-    
-    case header_lws:
-        if (input == u8'\r') {
-            m_state = expecting_newline_2;
-            return Indeterminate;
-        }
-        if (input == u8' ' || input == u8'\t') 
-            return Indeterminate;
-    
-        if (isCtl(input))
-            return Bad;
-    
-        m_state = header_value;
-        if (m_totalHeadersSize == s_maxHeadersSize)
-            return Bad;
-        m_headerValueBuilder.append(input);
-        ++m_totalHeadersSize;
         return Indeterminate;
     
     case header_name:
@@ -223,18 +201,29 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
         return Indeterminate;
     
     case space_before_header_value:
-        if (input == u8' ') {
-            m_state = header_value;
+        if (input == u8' ' || input == u8'\t') {
             return Indeterminate;
         }
-        return Bad;
-    
-    case header_value:
         if (input == u8'\r') {
-            m_state = expecting_newline_2;
+            m_state = expecting_line_end_lf;
             return Indeterminate;
         }
         if (isCtl(input))
+            return Bad;
+
+        if (m_totalHeadersSize == s_maxHeadersSize)
+            return Bad;
+        m_headerValueBuilder.append(input);
+        ++m_totalHeadersSize;
+        m_state = header_value;
+        return Indeterminate;
+    
+    case header_value:
+        if (input == u8'\r') {
+            m_state = expecting_line_end_lf;
+            return Indeterminate;
+        }
+        if (input != u8'\t' && isCtl(input))
             return Bad;
     
         if (m_totalHeadersSize == s_maxHeadersSize)
@@ -243,15 +232,22 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
         ++m_totalHeadersSize;
         return Indeterminate;
     
-    case expecting_newline_2:
+    case expecting_line_end_lf:
         if (input == u8'\n') {
+            auto & chars = m_headerValueBuilder.chars();
+            size_t trimmedSize = 0;
+            for (trimmedSize = chars.size(); trimmedSize != 0; --trimmedSize) {
+                if (char c = chars[trimmedSize - 1]; c != u8' ' && c != u8'\t')
+                    break;
+            }
+            chars.resize(trimmedSize);
             req.headers.emplace(m_headerNameBuilder.build(), m_headerValueBuilder.build());
             m_state = header_line_start;
             return Indeterminate;
         }
         return Bad;
     
-    case expecting_newline_3:
+    case expecting_end_lf:
         return (input == u8'\n') ? Good : Bad;
   
     }
