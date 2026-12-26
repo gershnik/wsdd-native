@@ -88,6 +88,20 @@ check_cxx_source_compiles("
     }"
 HAVE_ABI_CXA_THROW)
 
+block()
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    check_cxx_source_compiles("
+        #include <chrono>
+        int main() {
+            std::chrono::system_clock::time_point now;
+            std::chrono::time_point<std::chrono::system_clock, std::chrono::days> days;
+            std::chrono::year_month_day date{days};
+            std::chrono::hh_mm_ss time{now - days};
+        }" 
+    HAVE_STD_CHRONO_YMD)
+endblock()
+
 # The following section looks up runtime paths at build time. 
 # Depending on a setup this might or might not work for cross-compiling
 # Thus the kill-switch WSDDN_NO_TARGET_PATHS_DETECTION. 

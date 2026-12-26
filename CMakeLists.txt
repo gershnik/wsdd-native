@@ -1,7 +1,7 @@
 # Copyright (c) 2022, Eugene Gershnik
 # SPDX-License-Identifier: BSD-3-Clause
 
-cmake_minimum_required(VERSION 3.23)
+cmake_minimum_required(VERSION 3.25)
 
 if(POLICY CMP0135)
     cmake_policy(SET CMP0135 NEW) #set the timestamps of all extracted contents to the time of the extraction

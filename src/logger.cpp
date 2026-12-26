@@ -25,6 +25,7 @@ void loggerPostForkInServerProcess() {
 void formatLogTime(system_clock::time_point now, FmtSucksBuffer & buffer) {
     microseconds remainder;
     if (auto wholeSeconds = floor<seconds>(now); wholeSeconds != g_lastFormattedTime.first) {
+    #if HAVE_STD_CHRONO_YMD
         auto wholeDays = floor<days>(now);
         year_month_day date{wholeDays};
         hh_mm_ss time{now - wholeDays};
@@ -35,6 +36,18 @@ void formatLogTime(system_clock::time_point now, FmtSucksBuffer & buffer) {
                        int(date.year()), unsigned(date.month()), unsigned(date.day()),
                        time.hours().count(), time.minutes().count(), time.seconds().count());
         remainder = duration_cast<microseconds>(time.subseconds());
+    #else
+        auto wholeTimeT = system_clock::to_time_t(wholeSeconds);
+        struct tm temp;
+        gmtime_r(&wholeTimeT, &temp);
+        g_lastFormattedTime.first = wholeSeconds;
+        g_lastFormattedTime.second.clear();
+        fmt::format_to(std::back_inserter(g_lastFormattedTime.second),
+                       "[{}-{:02}-{:02} {:02}:{:02}:{:02}", 
+                       temp.tm_year + 1900, temp.tm_mon + 1, temp.tm_mday,
+                       temp.tm_hour, temp.tm_min, temp.tm_sec);
+        remainder = duration_cast<microseconds>(now - wholeSeconds);
+    #endif
     } else {
         remainder = duration_cast<microseconds>(now - wholeSeconds);
     }

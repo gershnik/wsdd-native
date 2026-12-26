@@ -28,13 +28,22 @@ public:
     bool addHeader(const std::string & name, const std::string & value);
 
     static std::weak_ordering compareTokens(std::string_view lhs, std::string_view rhs) {
-        return std::lexicographical_compare_three_way(
-            lhs.begin(), lhs.end(), rhs.begin(), rhs.end(),
-            [](char a, char b) {
+        //std::lexicographical_compare_three_way is not universally available
+
+        auto lhsSize = lhs.size();
+        auto rhsSize = rhs.size();
+        auto minSize = std::min(lhsSize, rhsSize);
+
+        for (size_t i = 0; i < minSize; ++i) {
+            auto a = lhs[i];
+            auto b = rhs[i];
             a = (a >= 'A' && a <= 'Z') ? char(a - 'A' + 'a') : a;
             b = (b >= 'A' && b <= 'Z') ? char(b - 'A' + 'a') : b;
-            return a <=> b;
-        });
+            if (auto res = a <=> b; res != 0)
+                return res;
+        }
+
+        return lhsSize <=> rhsSize;
     }
 private:
     class CommaList;

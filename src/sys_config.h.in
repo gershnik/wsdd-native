@@ -13,6 +13,7 @@
 #cmakedefine01 HAVE_EXECINFO_H
 #cmakedefine01 HAVE_CXXABI_H
 #cmakedefine01 HAVE_ABI_CXA_THROW
+#cmakedefine01 HAVE_STD_CHRONO_YMD
 #cmakedefine01 IS_ALPINE_LINUX
 
 #cmakedefine USERADD_PATH "${USERADD_PATH}"
