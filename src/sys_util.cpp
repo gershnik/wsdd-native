@@ -82,12 +82,15 @@ const char * OsLogHandle::s_category = "main";
 int run(const ptl::StringRefArray & args) {
     ptl::SpawnAttr spawnAttr;
 #if !defined(__HAIKU__) && !defined(__DragonFly__)
-    spawnAttr.setFlags(POSIX_SPAWN_SETSIGDEF);
+    spawnAttr.setFlags(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
     auto sigs = ptl::SignalSet::all();
     sigs.del(SIGKILL);
     sigs.del(SIGSTOP);
     spawnAttr.setSigDefault(sigs);
+#else
+    spawnAttr.setFlags(POSIX_SPAWN_SETSIGMASK);
 #endif
+    spawnAttr.setSigMask(ptl::SignalSet::none());
     
     auto proc = spawn(args, ptl::SpawnSettings().attr(spawnAttr).usePath());
     
@@ -102,13 +105,16 @@ int run(const ptl::StringRefArray & args) {
 void shell(const ptl::StringRefArray & args, bool suppressStdErr, std::function<void (const ptl::FileDescriptor & fd)> reader) {
     auto [read, write] = ptl::Pipe::create();
     ptl::SpawnAttr spawnAttr;
-#ifndef __HAIKU__
-    spawnAttr.setFlags(POSIX_SPAWN_SETSIGDEF);
+#if !defined(__HAIKU__) && !defined(__DragonFly__)
+    spawnAttr.setFlags(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
     auto sigs = ptl::SignalSet::all();
     sigs.del(SIGKILL);
     sigs.del(SIGSTOP);
     spawnAttr.setSigDefault(sigs);
+#else
+    spawnAttr.setFlags(POSIX_SPAWN_SETSIGMASK);
 #endif
+    spawnAttr.setSigMask(ptl::SignalSet::none());
     
     ptl::SpawnFileActions act;
     act.addDuplicateTo(write, stdout);
