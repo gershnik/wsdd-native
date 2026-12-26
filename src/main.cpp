@@ -155,11 +155,11 @@ auto runServer(AppState & appState) -> int {
             
             if (!g_maybeChildProcess) { //standalone
                 
-                appState.notify(AppState::DaemonStatus::Ready);
+                appState.notify(DaemonStatus::Ready);
                 serve(appState.config(), nullptr);
                 
                 if (!g_reload) {
-                    appState.notify(AppState::DaemonStatus::Stopping);
+                    appState.notify(DaemonStatus::Stopping);
                     return EXIT_SUCCESS;
                 }
                 
@@ -183,17 +183,17 @@ auto runServer(AppState & appState) -> int {
                 
                 monitorPipe.readEnd.close();
                 
-                appState.notify(AppState::DaemonStatus::Ready);
+                appState.notify(DaemonStatus::Ready);
                 if (auto res = waitForChild())
                     return *res;
                 
                 if (!g_reload) {
-                    appState.notify(AppState::DaemonStatus::Stopping);
+                    appState.notify(DaemonStatus::Stopping);
                     return EXIT_SUCCESS;
                 }
             }
             
-            appState.notify(AppState::DaemonStatus::Reloading);
+            appState.notify(DaemonStatus::Reloading);
             WSDLOG_INFO("Reloading configuration");
         }
         

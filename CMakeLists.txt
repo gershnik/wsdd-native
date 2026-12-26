@@ -30,10 +30,6 @@ message(NOTICE WSDDN_VERSION: ${WSDDN_VERSION})
 
 project(wsddn)
 
-if (${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
-    set(WSDDN_WITH_SYSTEMD "auto" CACHE STRING "enable systemd scripts and notification support")
-endif()
-
 if (${CMAKE_SYSTEM_NAME} STREQUAL "Darwin")
     set(WSDDN_BUNDLE_IDENTIFIER "io.github.gershnik.wsddn" CACHE STRING "macOS bundle identifier")
 endif()
@@ -76,28 +72,37 @@ This platform seems to be not supported.
 
 endif()
 
+set(DEP_TARGETS
+    argum
+    sys_string
+    generate_unicode_mappings
+    isptr
+    ptl
+    LibXml2
+    modern-uuid-static
+    fmt
+    fmt-c
+)
+
+function(collect_targets out dir)
+    get_property(targets DIRECTORY "${dir}" PROPERTY BUILDSYSTEM_TARGETS)
+    get_property(subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)
+    foreach(sub IN LISTS subdirs)
+        collect_targets(sub_targets "${sub}")
+        list(APPEND targets ${sub_targets})
+    endforeach()
+    set(${out} ${targets} PARENT_SCOPE)
+endfunction()
+
+collect_targets(all_targets "${CMAKE_SOURCE_DIR}")
+
+foreach(t IN LISTS all_targets)
+    if(t IN_LIST DEP_TARGETS)
+        set_target_properties(${t} PROPERTIES FOLDER "Dependencies")
+    endif()
+endforeach()
 
 add_executable(wsddn)
-
-set_target_properties(argum PROPERTIES FOLDER "Dependencies")
-set_target_properties(sys_string PROPERTIES FOLDER "Dependencies")
-if (TARGET generate_unicode_mappings)
-    set_target_properties(generate_unicode_mappings PROPERTIES FOLDER "Dependencies")
-endif()
-set_target_properties(isptr PROPERTIES FOLDER "Dependencies")
-set_target_properties(ptl PROPERTIES FOLDER "Dependencies")
-if (TARGET LibXml2)
-    set_target_properties(LibXml2 PROPERTIES FOLDER "Dependencies")
-endif()
-if (TARGET modern-uuid-static)
-    set_target_properties(modern-uuid-static PROPERTIES FOLDER "Dependencies")
-endif()
-if (TARGET spdlog)
-    set_target_properties(spdlog PROPERTIES FOLDER "Dependencies")
-endif()
-if (TARGET fmt)
-    set_target_properties(fmt PROPERTIES FOLDER "Dependencies")
-endif()
 
 
 set_target_properties(wsddn PROPERTIES
@@ -117,14 +122,13 @@ PRIVATE
     LibXml2::LibXml2
     modern-uuid::modern-uuid-static
     fmt::fmt
-    spdlog::spdlog
     tomlplusplus::tomlplusplus
 
     "$<$<PLATFORM_ID:Darwin>:-framework SystemConfiguration>"
     "$<$<PLATFORM_ID:Darwin>:-framework OpenDirectory>"
     "$<$<PLATFORM_ID:Darwin>:-framework CoreFoundation>"
 
-    "$<$<OR:$<PLATFORM_ID:Linux>,$<BOOL:${HAVE_SYSTEMD}>>:dl>"
+    "$<$<PLATFORM_ID:Linux>:dl>"
 
     "$<$<PLATFORM_ID:SunOS>:socket>"
 
@@ -182,6 +186,8 @@ set(UTIL_SOURCES
     src/sys_util_mac.cpp
     src/xml_wrapper.h
     src/pid_file.h
+    src/systemd.h
+    src/systemd.cpp
 )
 source_group("Utils" FILES ${UTIL_SOURCES})
 
@@ -210,6 +216,8 @@ set(MAIN_SOURCES
     ${CMAKE_CURRENT_BINARY_DIR}/sys_config.h
     src/pch.h
 
+    src/logger.cpp
+    src/logger.h
     src/app_state.h
     src/app_state.cpp
     src/config.h
@@ -220,6 +228,7 @@ set(MAIN_SOURCES
     src/command_line.cpp
     src/exc_handling.h
     src/exc_handling.cpp
+    src/daemon.h
     src/main.cpp
 )
 source_group("Main" FILES ${MAIN_SOURCES})

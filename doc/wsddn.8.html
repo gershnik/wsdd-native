@@ -453,7 +453,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div class="paragraph">
 <p><strong>wsddn</strong> <strong>--help</strong><br>
 <strong>wsddn</strong> <strong>--version</strong><br>
-<strong>wsddn</strong> [<strong>--unixd</strong>|<strong>--systemd</strong>|<strong>--launchd</strong>]
+<strong>wsddn</strong> [<strong>--unixd</strong>]
     [<strong>-c</strong> <em>path</em>] [<strong>-i</strong> <em>name</em>]&#8230;&#8203; [<strong>--include-pattern</strong> <em>regex</em>]&#8230;&#8203; [<strong>--exclude-pattern</strong> <em>regex</em>]&#8230;&#8203;
     [<strong>-4</strong>|<strong>-6</strong>] [<strong>--hoplimit</strong> <em>number</em>] [<strong>--source-port</strong> <em>number</em>] [<strong>--uuid</strong> <em>uuid</em>]
     [<strong>-H</strong> <em>name</em>] [<strong>-D</strong>|<strong>-W</strong> <em>name</em>] [<strong>--smb-conf</strong> <em>path</em>] [<strong>-m</strong> <em>path</em>]
@@ -498,15 +498,15 @@ command-line options override values specified in the configuration file.</p>
 </dd>
 <dt class="hdlist1"><strong>--unixd</strong></dt>
 <dd>
-<p>Run as a traditional UNIX daemon.</p>
+<p>Run as a traditional UNIX daemon. Do not use with launchd or systemd.</p>
 </dd>
 <dt class="hdlist1"><strong>--systemd</strong></dt>
 <dd>
-<p>Run as a systemd daemon. This option is only available on systemd systems.</p>
+<p>This option is obsolete and no longer has any effect.</p>
 </dd>
 <dt class="hdlist1"><strong>--launchd</strong></dt>
 <dd>
-<p>Run as a launchd daemon. This option is only available on macOS.</p>
+<p>This option is obsolete and no longer has any effect.</p>
 </dd>
 <dt class="hdlist1"><strong>--config</strong> <em>path</em>, <strong>-c</strong> <em>path</em></dt>
 <dd>
@@ -529,23 +529,8 @@ Passing values bigger than 6 is equivalent to 6.</p>
 </dd>
 <dt class="hdlist1"><strong>--log-file</strong> <em>path</em></dt>
 <dd>
-<p>The path of the file to write the log output to. If not specified, <strong>wsddn</strong> outputs its log messages as follows:</p>
-<div class="ulist">
-<ul>
-<li>
-<p>If invoked without any daemon flags: to standard output</p>
-</li>
-<li>
-<p>If invoked with --systemd: to standard output, with systemd severity prefixes</p>
-</li>
-<li>
-<p>If invoked with --launchd: to standard output</p>
-</li>
-<li>
-<p>If invoked with --unixd: to <strong>/dev/null</strong> (no logging)</p>
-</li>
-</ul>
-</div>
+<p>The path of the file to write the log output to. If not specified, <strong>wsddn</strong> outputs its log messages to the standard output unless invoked
+with the --unixd flag. In that case, the log messages are sent to <strong>/dev/null</strong>, that is, there is no logging.</p>
 </dd>
 <dt class="hdlist1"><strong>--log-os-log</strong></dt>
 <dd>
@@ -966,14 +951,6 @@ interfaces are used.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_run_as_a_systemd_daemon">Run as a systemd daemon</h3>
-<div class="listingblock">
-<div class="content">
-<pre class="highlight"><code>wsddn --systemd --config=/etc/wsddn.conf</code></pre>
-</div>
-</div>
-</div>
-<div class="sect2">
 <h3 id="_handle_traffic_on_eth0_and_eth2_only_but_only_with_ipv6_addresses">Handle traffic on eth0 and eth2 only, but only with IPv6 addresses</h3>
 <div class="listingblock">
 <div class="content">
@@ -1018,7 +995,7 @@ interfaces are used.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-10-20 02:52:30 -0700
+Last updated 2026-12-23 03:44:36 -0800
 </div>
 </div>
 </body>

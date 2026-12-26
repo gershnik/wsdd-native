@@ -39,15 +39,6 @@ struct WindowsWorkgroup {
 
 using MemberOf = std::variant<WindowsWorkgroup, WindowsDomain>;
 
-enum class DaemonType {
-    Unix
-#if HAVE_SYSTEMD
-    , Systemd
-#endif
-#if HAVE_LAUNCHD
-    , Launchd
-#endif
-};
 
 struct NetworkInterface {
     NetworkInterface(int idx, const char * first, const char * last):
@@ -164,6 +155,11 @@ constexpr decltype(auto) makeDependentOn(Arg && arg) {
     return std::forward<Arg>(arg);
 }
 
+inline void redirectStdFile(FILE * from, const ptl::FileDescriptor & to) {
+
+    fflush(from);
+    duplicateTo(to, from); //yes, reversed! we make the descriptor "get into" FILE
+}
 
 extern std::mt19937 g_Random; 
 

@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/wsddn --systemd --config=/etc/wsddn.conf 
+ExecStart=/usr/bin/wsddn --config=/etc/wsddn.conf 
 ExecReload=/usr/bin/kill -HUP $MAINPID
 DynamicUser=yes
 User=wsdd

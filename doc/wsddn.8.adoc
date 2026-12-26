@@ -12,7 +12,7 @@ wsddn - WS-Discovery Host Daemon
 
 *wsddn* *--help* +
 *wsddn* *--version* +
-*wsddn* [*--unixd*|*--systemd*|*--launchd*] 
+*wsddn* [*--unixd*] 
     [*-c* _path_] [*-i* _name_]... [*--include-pattern* _regex_]... [*--exclude-pattern* _regex_]...
     [*-4*|*-6*] [*--hoplimit* _number_] [*--source-port* _number_] [*--uuid* _uuid_] 
     [*-H* _name_] [*-D*|*-W* _name_] [*--smb-conf* _path_] [*-m* _path_] 
@@ -42,13 +42,13 @@ Print usage information and exit.
 Print version and exit.
 
 *--unixd*::
-Run as a traditional UNIX daemon.
+Run as a traditional UNIX daemon. Do not use with launchd or systemd.
 
 *--systemd*::
-Run as a systemd daemon. This option is only available on systemd systems.
+This option is obsolete and no longer has any effect.
 
 *--launchd*::
-Run as a launchd daemon. This option is only available on macOS.
+This option is obsolete and no longer has any effect.
 
 *--config* _path_, *-c* _path_::
 Path to the configuration file. The file does not need to exist. If it exists, the file is read and options 
@@ -63,13 +63,8 @@ Sets the verbosity of log output. Log levels range from 0 (disable logging) to 6
 Passing values bigger than 6 is equivalent to 6. 
 
 *--log-file* _path_::
-The path of the file to write the log output to. If not specified, *wsddn* outputs its log messages as follows:
-
-* If invoked without any daemon flags: to standard output
-* If invoked with --systemd: to standard output, with systemd severity prefixes
-* If invoked with --launchd: to standard output
-* If invoked with --unixd: to */dev/null* (no logging)
-
+The path of the file to write the log output to. If not specified, *wsddn* outputs its log messages to the standard output unless invoked
+with the --unixd flag. In that case, the log messages are sent to */dev/null*, that is, there is no logging.
 
 *--log-os-log*::
 Available only on macOS 10.12 or higher. If specified, log output is sent to the system log visible via 
@@ -340,13 +335,6 @@ The interfaces to use are selected using the following rules:
 [source]
 ----
 wsddn --unixd --config=/usr/local/etc/wsddn.conf --pid-file=/var/run/wsddn/wsddn.pid --log-file=/var/log/wsddn.log
-----
-
-=== Run as a systemd daemon
-
-[source]
-----
-wsddn --systemd --config=/etc/wsddn.conf
 ----
 
 === Handle traffic on eth0 and eth2 only, but only with IPv6 addresses

@@ -7,7 +7,6 @@
     <key>ProgramArguments</key>
     <array>
         <string>/usr/local/bin/wsddn</string>
-        <string>--launchd</string>
         <string>--config=/etc/wsddn.conf</string>
         <string>--log-os-log</string>
     </array>

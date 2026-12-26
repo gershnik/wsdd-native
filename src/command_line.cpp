@@ -13,15 +13,15 @@ using namespace std::literals;
 class CommandLine::ConfigFileError : public toml::parse_error {
   
 public:
-    ConfigFileError(const char * desc, spdlog::level::level_enum lev, const toml::source_region & src):
+    ConfigFileError(const char * desc, LogSeverity lev, const toml::source_region & src):
         parse_error(desc, src),
         level(lev) {
     }
-    ConfigFileError(const std::string & str, spdlog::level::level_enum lev, const toml::source_region & src):
+    ConfigFileError(const std::string & str, LogSeverity lev, const toml::source_region & src):
         ConfigFileError(str.c_str(), lev, src) {
     }
     
-    spdlog::level::level_enum level;
+    LogSeverity level;
 };
 
 static auto parseUser(const sys_string & str) -> Identity {
@@ -157,10 +157,10 @@ static auto setMetadataFile(CommandLine & cmdline, std::string_view val) {
 }
 
 static auto setLogLevel(CommandLine & cmdline, unsigned decrease) {
-    unsigned maxLevel = spdlog::level::level_enum::n_levels - 1;
+    auto maxLevel = unsigned(LogSeverity::Critical) + 1;
     if (decrease > maxLevel)
         decrease = maxLevel;
-    auto level = spdlog::level::level_enum(maxLevel - decrease);
+    auto level = LogSeverity(maxLevel - decrease);
     cmdline.logLevel = level;
 }
 
@@ -354,20 +354,19 @@ void CommandLine::parse(int argc, char * argv[], ColorStatus envColorStatus) {
     parser.add(Option("--unixd").
                help("run as a traditional UNIX daemon").
                handler([&]() {
-        this->daemonType.emplace(DaemonType::Unix);
+        this->daemon = true;
     }));
-#if HAVE_SYSTEMD
+#if CAN_HAVE_SYSTEMD
     parser.add(Option("--systemd").
-               help("run as a systemd daemon").
+               help("this option is obsolete and has no effect").
                handler([&]() {
-        this->daemonType.emplace(DaemonType::Systemd);
     }));
 #endif
 #if HAVE_LAUNCHD
     parser.add(Option("--launchd").
-               help("run as a launchd daemon").
+               help("this option is obsolete and has no effect").
                handler([&]() {
-        this->daemonType.emplace(DaemonType::Launchd);
+        
     }));
 #endif
     
@@ -603,7 +602,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         
         setConfigValue<int64_t>(bool(this->hoplimit), keyName, value, [this](const toml::value<int64_t> & val) {
             if (*val < 1)
-                throw ConfigFileError("hoplimit value must be greater than 0", spdlog::level::err, val.source());
+                throw ConfigFileError("hoplimit value must be greater than 0", LogSeverity::Error, val.source());
             this->hoplimit = int((unsigned short)*val);
         });
         
@@ -611,7 +610,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         
         setConfigValue<int64_t>(bool(this->sourcePort), keyName, value, [this](const toml::value<int64_t> & val) {
             if (*val < 0 || *val >= 65536)
-                throw ConfigFileError("source-port value must be in [0, 65536) range", spdlog::level::err, val.source());
+                throw ConfigFileError("source-port value must be in [0, 65536) range", LogSeverity::Error, val.source());
             this->sourcePort = uint16_t(*val);
         });
         
@@ -655,7 +654,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         
         setConfigValue<int64_t>(bool(this->logLevel), keyName, value, [this](const toml::value<int64_t> & val) {
             if (*val < 0)
-                throw ConfigFileError("log-level value must be greater or equal to 0", spdlog::level::err, val.source());
+                throw ConfigFileError("log-level value must be greater or equal to 0", LogSeverity::Error, val.source());
             auto decrease = unsigned(*val);
             setLogLevel(*this, decrease);
         });
@@ -694,7 +693,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         });
         
     } else {
-        throw ConfigFileError(fmt::format("invalid key {}", keyName), spdlog::level::err, value.source());
+        throw ConfigFileError(fmt::format("invalid key {}", keyName), LogSeverity::Error, value.source());
     }
 }
 
@@ -709,13 +708,13 @@ void CommandLine::setConfigValue(bool isSet, std::string_view keyName, const tom
     auto * val = value.as<Expected>();
     if (!val) {
         if constexpr (std::is_same_v<Expected, bool>)
-            throw ConfigFileError(fmt::format("{} must be true or false", keyName), spdlog::level::err, value.source());
+            throw ConfigFileError(fmt::format("{} must be true or false", keyName), LogSeverity::Error, value.source());
         else if constexpr (std::is_same_v<Expected, int64_t>)
-            throw ConfigFileError(fmt::format("{} must be an integer", keyName), spdlog::level::err, value.source());
+            throw ConfigFileError(fmt::format("{} must be an integer", keyName), LogSeverity::Error, value.source());
         else if constexpr (std::is_same_v<Expected, std::string>)
-            throw ConfigFileError(fmt::format("{} must be a string", keyName), spdlog::level::err, value.source());
+            throw ConfigFileError(fmt::format("{} must be a string", keyName), LogSeverity::Error, value.source());
         else if constexpr (std::is_same_v<Expected, toml::array>)
-            throw ConfigFileError(fmt::format("{} must be an array", keyName), spdlog::level::err, value.source());
+            throw ConfigFileError(fmt::format("{} must be an array", keyName), LogSeverity::Error, value.source());
         else
             static_assert(makeDependentOn<Expected>(false), "type not handled");
     }
@@ -756,8 +755,8 @@ void CommandLine::mergeConfigFile(const std::filesystem::path & path) {
             } catch (CommandLine::ConfigFileError & ex) {
                 
                 auto & source = ex.source();
-                if (spdlog::should_log(ex.level))
-                    spdlog::log(ex.level, "{}, line {}: {}, ignoring", *source.path, source.begin.line, ex.description());
+                if (shouldLog(ex.level))
+                    log(ex.level, "{}, line {}: {}, ignoring", *source.path, source.begin.line, ex.description());
                 
             } catch (toml::parse_error & ex) {
                 

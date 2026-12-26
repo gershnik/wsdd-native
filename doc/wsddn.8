@@ -2,12 +2,12 @@
 .\"     Title: wsddn
 .\"    Author: [see the "AUTHOR(S)" section]
 .\" Generator: Asciidoctor 2.0.26
-.\"      Date: 2026-10-20
+.\"      Date: 2026-12-23
 .\"    Manual: System Manager's Manual
 .\"    Source: WS-Discovery Host Daemon
 .\"  Language: English
 .\"
-.TH "WSDDN" "8" "2026-10-20" "WS\-Discovery Host Daemon" "System Manager\*(Aqs Manual"
+.TH "WSDDN" "8" "2026-12-23" "WS\-Discovery Host Daemon" "System Manager\*(Aqs Manual"
 .ie \n(.g .ds Aq \(aq
 .el       .ds Aq '
 .ss \n[.ss] 0
@@ -35,7 +35,7 @@ wsddn \- WS\-Discovery Host Daemon
 .br
 \fBwsddn\fP \fB\-\-version\fP
 .br
-\fBwsddn\fP [\fB\-\-unixd\fP|\fB\-\-systemd\fP|\fB\-\-launchd\fP]
+\fBwsddn\fP [\fB\-\-unixd\fP]
 [\fB\-c\fP \fIpath\fP] [\fB\-i\fP \fIname\fP].\|.\|. [\fB\-\-include\-pattern\fP \fIregex\fP].\|.\|. [\fB\-\-exclude\-pattern\fP \fIregex\fP].\|.\|.
 [\fB\-4\fP|\fB\-6\fP] [\fB\-\-hoplimit\fP \fInumber\fP] [\fB\-\-source\-port\fP \fInumber\fP] [\fB\-\-uuid\fP \fIuuid\fP]
 [\fB\-H\fP \fIname\fP] [\fB\-D\fP|\fB\-W\fP \fIname\fP] [\fB\-\-smb\-conf\fP \fIpath\fP] [\fB\-m\fP \fIpath\fP]
@@ -67,17 +67,17 @@ Print version and exit.
 .sp
 \fB\-\-unixd\fP
 .RS 4
-Run as a traditional UNIX daemon.
+Run as a traditional UNIX daemon. Do not use with launchd or systemd.
 .RE
 .sp
 \fB\-\-systemd\fP
 .RS 4
-Run as a systemd daemon. This option is only available on systemd systems.
+This option is obsolete and no longer has any effect.
 .RE
 .sp
 \fB\-\-launchd\fP
 .RS 4
-Run as a launchd daemon. This option is only available on macOS.
+This option is obsolete and no longer has any effect.
 .RE
 .sp
 \fB\-\-config\fP \fIpath\fP, \fB\-c\fP \fIpath\fP
@@ -97,51 +97,8 @@ Passing values bigger than 6 is equivalent to 6.
 .sp
 \fB\-\-log\-file\fP \fIpath\fP
 .RS 4
-The path of the file to write the log output to. If not specified, \fBwsddn\fP outputs its log messages as follows:
-.sp
-.RS 4
-.ie n \{\
-\h'-04'\(bu\h'+03'\c
-.\}
-.el \{\
-.  sp -1
-.  IP \(bu 2.3
-.\}
-If invoked without any daemon flags: to standard output
-.RE
-.sp
-.RS 4
-.ie n \{\
-\h'-04'\(bu\h'+03'\c
-.\}
-.el \{\
-.  sp -1
-.  IP \(bu 2.3
-.\}
-If invoked with \-\-systemd: to standard output, with systemd severity prefixes
-.RE
-.sp
-.RS 4
-.ie n \{\
-\h'-04'\(bu\h'+03'\c
-.\}
-.el \{\
-.  sp -1
-.  IP \(bu 2.3
-.\}
-If invoked with \-\-launchd: to standard output
-.RE
-.sp
-.RS 4
-.ie n \{\
-\h'-04'\(bu\h'+03'\c
-.\}
-.el \{\
-.  sp -1
-.  IP \(bu 2.3
-.\}
-If invoked with \-\-unixd: to \fB/dev/null\fP (no logging)
-.RE
+The path of the file to write the log output to. If not specified, \fBwsddn\fP outputs its log messages to the standard output unless invoked
+with the \-\-unixd flag. In that case, the log messages are sent to \fB/dev/null\fP, that is, there is no logging.
 .RE
 .sp
 \fB\-\-log\-os\-log\fP
@@ -620,15 +577,6 @@ All other interfaces are not used.
 .nf
 .fam C
 wsddn \-\-unixd \-\-config=/usr/local/etc/wsddn.conf \-\-pid\-file=/var/run/wsddn/wsddn.pid \-\-log\-file=/var/log/wsddn.log
-.fam
-.fi
-.if n .RE
-.SS "Run as a systemd daemon"
-.sp
-.if n .RS 4
-.nf
-.fam C
-wsddn \-\-systemd \-\-config=/etc/wsddn.conf
 .fam
 .fi
 .if n .RE

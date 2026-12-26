@@ -40,7 +40,8 @@
 
 #include <argum/argum.h>
 
-#include <spdlog/fmt/fmt.h>
+#include <fmt/format.h>
+#include <fmt/chrono.h>
 
 //must come before sys_string due to S macro collision
 #ifdef __clang__
@@ -72,22 +73,12 @@
 #include <libxml/xpath.h>
 #include <libxml/xpathInternals.h>
 
-#include <spdlog/spdlog.h>
-#include <spdlog/sinks/stdout_sinks.h>
-#include <spdlog/sinks/stdout_color_sinks.h>
-#include <spdlog/sinks/base_sink.h>
-#include <spdlog/pattern_formatter.h>
-
 #include <sys_string/sys_string.h>
 
 #include <outcome.hpp>
 
 #include <toml++/toml.h>
 
-#if HAVE_SYSTEMD
-    #include <dlfcn.h>
-    #include <systemd/sd-daemon.h>
-#endif
 
 #include <memory>
 #include <stdexcept>
@@ -140,13 +131,6 @@
 #include <intrusive_shared_ptr/apple_cf_ptr.h>
 
 #endif
-
-#define WSDLOG_TRACE(...)    do { if (spdlog::should_log(spdlog::level::trace))    spdlog::trace(__VA_ARGS__);    } while(false)
-#define WSDLOG_DEBUG(...)    do { if (spdlog::should_log(spdlog::level::debug))    spdlog::debug(__VA_ARGS__);    } while(false)
-#define WSDLOG_INFO(...)     do { if (spdlog::should_log(spdlog::level::info))     spdlog::info(__VA_ARGS__);     } while(false)
-#define WSDLOG_WARN(...)     do { if (spdlog::should_log(spdlog::level::warn))     spdlog::warn(__VA_ARGS__);     } while(false)
-#define WSDLOG_ERROR(...)    do { if (spdlog::should_log(spdlog::level::err))      spdlog::error(__VA_ARGS__);    } while(false)
-#define WSDLOG_CRITICAL(...) do { if (spdlog::should_log(spdlog::level::critical)) spdlog::critical(__VA_ARGS__); } while(false)
 
 
 using namespace sysstr;

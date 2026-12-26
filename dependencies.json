@@ -14,25 +14,25 @@
         "md5": "fb227b184113fc8265efa3215c8e19d8"
     },
     "fmt": {
-        "version": "12.1.0",
+        "version": "12.2.1",
         "url": "https://github.com/fmtlib/fmt/tarball/${version}",
         "homepage": "https://github.com/fmtlib/fmt",
-        "sha256": "882f71002bff720ca6d0dbebd0952684da8fb521b0b448277a36f3759518afcb",
-        "md5": "3638c6732b795a3eb4c9c7e2db1cca7d"
+        "sha256": "8e216cc4bd9a96beb8c02ce786d6b403c1876d5bbaa37040e1c932b64b5683c2",
+        "md5": "b6c6153137269f0393317778596e1ee1"
     },
     "isptr": {
-        "version": "v1.13",
+        "version": "v1.14",
         "url": "https://github.com/gershnik/intrusive_shared_ptr/tarball/${version}",
         "homepage": "https://github.com/gershnik/intrusive_shared_ptr",
-        "sha256": "222bf5b072f578a53dd83e93ff6922cb43e31d4f3ccdbc4faa53d6c2f2d27c58",
-        "md5": "5cdf987285acc3a19275a2c85b2d29a5"
+        "sha256": "b79eb9ae2e3241dd2b38f8894d45697e0b78dcc3d84e8a0a6dc92812cb2ebb30",
+        "md5": "1f95741afa2a4fa87e1aac07760f198d"
     },
     "LibXml2": {
-        "version": "v2.15.3",
+        "version": "v2.15.4",
         "url": "https://gitlab.gnome.org/GNOME/libxml2/-/archive/${version}/libxml2-${version}.tar.gz",
         "homepage": "https://gitlab.gnome.org/GNOME/libxml2",
-        "sha256": "0da50c1415f4ec0364569d2119b1436ba837b31df44af28569d234272c23cf1f",
-        "md5": "74ffef29bd8d29532e860e3ce75c8178"
+        "sha256": "a569ee9c59eabb197a0d5047046d757ee14c86fb2d4a734555b633cb5584ad25",
+        "md5": "bd9f2a13194683714c66b480cf413716"
     },
     "modern-uuid": {
         "version": "v2.5",
@@ -49,31 +49,24 @@
         "md5": "0117279340558f87b69f9bc6d1434c5a"
     },
     "ptl": {
-        "version": "v1.11",
+        "version": "709c5d996f3c11ab55dfd9789a38e0e109ff9bc7",
         "url": "https://github.com/gershnik/ptl/tarball/${version}",
         "homepage": "https://github.com/gershnik/ptl",
-        "sha256": "a621b08c80b90bdcd84ae0540502103eb680e80300c5ab3ab8eb42b75bbef832",
-        "md5": "1f79cd3108e8536e97541321fad0d3f6"
-    },
-    "spdlog": {
-        "version": "v1.17.0",
-        "url": "https://github.com/gabime/spdlog/tarball/${version}",
-        "homepage": "https://github.com/gabime/spdlog",
-        "sha256": "2d6e0db3730a2cd847bf3f08f4b8c16d8bf8c95ab65fb34576b96d767dce5fdc",
-        "md5": "ebfd0e3f97c3631723fa4d1bd0ce2b61"
+        "sha256": "3a08490ee1b17a674069f3f81fa6ebf231afd4cf044b8020f375083ae6c899c9",
+        "md5": "45e930a3b07619f26efdcaec6de1f427"
     },
     "sys_string": {
-        "version": "v3.15",
+        "version": "v3.16",
         "url": "https://github.com/gershnik/sys_string/tarball/${version}",
         "homepage": "https://github.com/gershnik/sys_string",
-        "sha256": "a9fd6fc575e1f633d74e18cd17c07d870a9539e1c32ff1e61b2a7984107584eb",
-        "md5": "b0e45801ce902005e4d8ff74017726e6"
+        "sha256": "7343e8dcbb58eb467d8d1f64d1d81ce4cff002690fed4ff312121fdcf3e14d8a",
+        "md5": "6952cacd697b5643bb659ad61641dfc3"
     },
     "tomlplusplus": {
-        "version": "v3.4.0",
+        "version": "v3.5.2",
         "url": "https://github.com/marzer/tomlplusplus/tarball/${version}",
         "homepage": "https://github.com/marzer/tomlplusplus",
-        "sha256": "8874014da21de8d1414d9914c8f3c6b5f315c23a75951b33df46048c13dda12f",
-        "md5": "562036440b3283550d508ef5dd85a839"
+        "sha256": "7cc89f011a1c31aa650ac4b47c00ab52c9a6d7abbd5b91f0c526c879eda52800",
+        "md5": "30d5bc728b239fbdada4d35c973160a8"
     }
 }

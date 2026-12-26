@@ -634,14 +634,6 @@ configurable settings.
 * Git
 * C++20 capable compiler. Minimal compilers known to work are GCC 10.2, Clang 13 and Xcode 13.
 * CMake 3.25 or greater. If your distribution's CMake is older than that, you can download a newer version from https://cmake.org/download/
-* _Optional_: On Linux, if you wish to enable `systemd` integration, make sure you have `libsystemd` library and headers installed on your system. On APT systems use:
-  ```bash
-  sudo apt install libsystemd-dev
-  ```
-  On DNF systems use:
-  ```bash
-  sudo dnf install systemd-devel
-  ```
 
 ### Building and installing
 
@@ -662,17 +654,10 @@ The following flags can be passed to the CMake configure step:
 
 - `-DWSDDN_PREFER_SYSTEM_LIBXML2=ON|OFF`
 - `-DWSDDN_PREFER_SYSTEM_FMT=ON|OFF`
-- `-DWSDDN_PREFER_SYSTEM_SPDLOG=ON|OFF`
 - `-DWSDDN_PREFER_SYSTEM_TOMLPLUSPLUS=ON|OFF`
 
 This controls whether to prefer the system package version of 3rd party libraries or fetch and use them from sources.
 By default, all dependencies are fetched and used from sources.
-
-On Linux:
-
-`-DWSDDN_WITH_SYSTEMD="yes"|"no"|"auto"`. 
-
-This controls whether to enable `systemd` integration. `auto` performs auto-detection (this is the default). 
 
 ### Setting up daemon
 

@@ -8,6 +8,8 @@
 #include "command_line.h"
 #include "pid_file.h"
 #include "config.h"
+#include "daemon.h"
+#include "logger.h"
 
 class AppState {
 public:
@@ -28,11 +30,6 @@ public:
     
     void postForkInServerProcess() noexcept;
 
-    enum class DaemonStatus {
-        Ready,
-        Reloading,
-        Stopping
-    };
     void notify(DaemonStatus status);
 
 private:
@@ -43,11 +40,9 @@ private:
     void daemonize();
 
     void setLogLevel();
-    void setLogOutput(bool firstTime);
+    void setLogOutput();
     void setPidFile();
 
-    static auto openLogFile(const std::filesystem::path & filename) -> ptl::FileDescriptor;
-    static void redirectStdFile(FILE * from, const ptl::FileDescriptor & to);
     static void closeAllExcept(const int * first, const int * last);
 private:
     std::set<int> m_untouchedSignals;
@@ -58,18 +53,9 @@ private:
     XmlParserInit m_xmlInit;
     
     bool m_isInitialized = false;
-    std::optional<spdlog::level::level_enum> m_logLevel;
-    std::optional<std::filesystem::path> m_logFilePath;
+    std::optional<LogSeverity> m_logLevel;
     std::optional<std::filesystem::path> m_pidFilePath;
-#if HAVE_OS_LOG
-    std::optional<bool> m_logToOsLog;
-#endif
-#if HAVE_SYSTEMD
-    decltype(sd_notify) * m_sdNotify = nullptr;
-#endif
     PidFile m_pidFile;
-    ptl::FileDescriptor m_savedStdOut;
-    ptl::FileDescriptor m_savedStdErr;
     refcnt_ptr<Config> m_config;
 };
 

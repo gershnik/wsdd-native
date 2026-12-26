@@ -48,7 +48,6 @@ jobs:
       - name: Setup Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsystemd-dev
 
           if [[ '${{ matrix.compiler }}' == 'clang' ]]; then
             wget https://apt.llvm.org/llvm.sh
@@ -94,7 +93,7 @@ jobs:
       run: |
         apt-get update
         apt-get install -y ninja-build cmake
-        apt-get install -y python3-dev libsystemd-dev
+        apt-get install -y python3-dev
 
     - name: Configure
       shell: bash
@@ -172,7 +171,7 @@ jobs:
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake gcc-multilib g++-multilib
-          sudo apt-get install -y python3-dev libsystemd-dev:i386
+          sudo apt-get install -y python3-dev
 
       - name: Configure
         shell: bash
