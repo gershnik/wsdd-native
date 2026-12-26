@@ -263,11 +263,11 @@ void log(LogSeverity severity, fmt::format_string<Args...> str, Args &&... args)
 }
 
 
-#define WSDLOG_TRACE(str, ...)    do { if (shouldLog(LogSeverity::Trace))    log(LogSeverity::Trace, str __VA_OPT__(,) __VA_ARGS__);    } while(false)
-#define WSDLOG_DEBUG(str, ...)    do { if (shouldLog(LogSeverity::Debug))    log(LogSeverity::Debug, str __VA_OPT__(,) __VA_ARGS__);    } while(false)
-#define WSDLOG_INFO(str, ...)     do { if (shouldLog(LogSeverity::Info))     log(LogSeverity::Info, str __VA_OPT__(,) __VA_ARGS__);     } while(false)
-#define WSDLOG_WARN(str, ...)     do { if (shouldLog(LogSeverity::Warning))  log(LogSeverity::Warning, str __VA_OPT__(,) __VA_ARGS__);  } while(false)
-#define WSDLOG_ERROR(str, ...)    do { if (shouldLog(LogSeverity::Error))    log(LogSeverity::Error, str __VA_OPT__(,) __VA_ARGS__);    } while(false)
-#define WSDLOG_CRITICAL(str, ...) do { if (shouldLog(LogSeverity::Critical)) log(LogSeverity::Critical, str __VA_OPT__(,) __VA_ARGS__); } while(false)
+#define WSDLOG_TRACE(...)    do { if (shouldLog(LogSeverity::Trace))    log(LogSeverity::Trace,    __VA_ARGS__); } while(false)
+#define WSDLOG_DEBUG(...)    do { if (shouldLog(LogSeverity::Debug))    log(LogSeverity::Debug,    __VA_ARGS__); } while(false)
+#define WSDLOG_INFO(...)     do { if (shouldLog(LogSeverity::Info))     log(LogSeverity::Info,     __VA_ARGS__); } while(false)
+#define WSDLOG_WARN(...)     do { if (shouldLog(LogSeverity::Warning))  log(LogSeverity::Warning,  __VA_ARGS__); } while(false)
+#define WSDLOG_ERROR(...)    do { if (shouldLog(LogSeverity::Error))    log(LogSeverity::Error,    __VA_ARGS__); } while(false)
+#define WSDLOG_CRITICAL(...) do { if (shouldLog(LogSeverity::Critical)) log(LogSeverity::Critical, __VA_ARGS__); } while(false)
 
 #endif

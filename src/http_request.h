@@ -72,7 +72,7 @@ public:
 
         auto operator*() const -> value_type { 
             return {
-                {m_current, m_equals}, 
+                {m_current, size_t(m_equals - m_current)},
                 m_currentValue
             }; 
         }
