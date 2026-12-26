@@ -13,10 +13,13 @@ static_assert(EXIT_RELOAD != EXIT_FAILURE);
 static std::random_device g_RandomDevice;
 std::mt19937 g_Random(g_RandomDevice());
 
-static std::optional<ptl::ChildProcess> g_maybeChildProcess;
-static std::atomic<sig_atomic_t> g_reload = 0;
 static ptl::SignalSet g_controlSignals;
 
+static void setDefaultSignalHandlers() {
+    ptl::setSignalHandler(SIGINT, [](int) { _exit(EXIT_SUCCESS); });
+    ptl::setSignalHandler(SIGTERM, [](int) { _exit(EXIT_SUCCESS); });
+    ptl::setSignalHandler(SIGHUP, [](int) { });
+}
 
 static inline void blockSignals() {
     ptl::setSignalProcessMask(SIG_BLOCK, g_controlSignals);
@@ -25,22 +28,29 @@ static inline void unblockSignals() {
     ptl::setSignalProcessMask(SIG_UNBLOCK, g_controlSignals);
 }
 
-static auto waitForChild() -> std::optional<int> {
+static auto waitForChild(ptl::ChildProcess & childProcess) -> std::pair<int, bool> {
     
     WSDLOG_INFO("Waiting for child");
+
+    static std::atomic<sig_atomic_t> reload;
+    static std::atomic<sig_atomic_t> term;
+    static pid_t childPidForHandlers;
     
+    reload = 0;
+    term = 0;
+    childPidForHandlers = childProcess.get();
+
     auto oldSigInt = ptl::setSignalHandler(SIGINT, [](int) {
-        assert(g_maybeChildProcess);
-        (void)::kill(g_maybeChildProcess->get(), SIGINT);
+        term = 1;
+        (void)::kill(childPidForHandlers, SIGINT);
     });
     auto oldSigTerm = ptl::setSignalHandler(SIGTERM, [](int) {
-        assert(g_maybeChildProcess);
-        (void)::kill(g_maybeChildProcess->get(), SIGTERM);
+        term = 1;
+        (void)::kill(childPidForHandlers, SIGTERM);
     });
     auto oldSigHup = ptl::setSignalHandler(SIGHUP, [](int) {
-        g_reload = 1;
-        assert(g_maybeChildProcess);
-        (void)::kill(g_maybeChildProcess->get(), SIGINT);
+        reload = 1;
+        (void)::kill(childPidForHandlers, SIGINT);
     });
     
     unblockSignals();
@@ -48,45 +58,45 @@ static auto waitForChild() -> std::optional<int> {
     int status = 0;
     for ( ; ; ) {
         ptl::AllowedErrors<EINTR> ec;
-        auto maybeStatus = g_maybeChildProcess->wait(ec);
+        auto maybeStatus = childProcess.wait(ec);
         if (maybeStatus) {
             status = *maybeStatus;
             break;
         }
     }
+
+    blockSignals();
     ptl::setSignalHandler(SIGINT, oldSigInt);
     ptl::setSignalHandler(SIGTERM, oldSigTerm);
     ptl::setSignalHandler(SIGHUP, oldSigHup);
     
-    assert(!*g_maybeChildProcess);
-    g_maybeChildProcess = std::nullopt;
+    assert(!childProcess);
     
     if (WIFSIGNALED(status)) { //child exited by signal
         int termsig = WTERMSIG(status);
         if (termsig == SIGINT) {
             WSDLOG_INFO("Child killed by SIGINT");
-            return std::nullopt;
+            return {EXIT_SUCCESS, reload == 1 && term != 1};
         }
         WSDLOG_INFO("Child killed by signal {} - exiting", ptl::signalName(termsig));
-        return EXIT_FAILURE;
+        return {EXIT_FAILURE, false};
     }
     
     if (int exitCode = WEXITSTATUS(status); exitCode != 0)  { //child exited with failure
         if (exitCode == EXIT_RELOAD) {
             WSDLOG_INFO("Child exited with EXIT_RELOAD");
-            g_reload = 1;
-            return std::nullopt;
+            return {EXIT_SUCCESS, term != 1};
         }
         WSDLOG_INFO("Child exited with code {} - exiting", exitCode);
-        return exitCode;
+        return {exitCode, false};
     }
     
     WSDLOG_INFO("Child exited successfully");
-    return std::nullopt;
+    return {EXIT_SUCCESS, reload == 1 && term != 1};
 }
 
 
-static void serve(const refcnt_ptr<Config> & config, ptl::FileDescriptor * monitorDesc) {
+static bool serve(const refcnt_ptr<Config> & config, ptl::FileDescriptor * parentPipeDesc) {
     
     static char dummyBuffer[1];
     
@@ -96,38 +106,108 @@ static void serve(const refcnt_ptr<Config> & config, ptl::FileDescriptor * monit
     
     ServerManager serverManager(ctxt, config, createInterfaceMonitor, createHttpServer, createUdpServer);
     
-    std::shared_ptr<asio::readable_pipe> monitorPipe;
-    asio::signal_set signals(ctxt, SIGINT, SIGTERM, SIGHUP);
-    
-    signals.async_wait([&](const asio::error_code & ec, int signo){
-        if (ec)
-            throw std::system_error(ec, "async waiting for signal failed");
-        WSDLOG_INFO("Received signal: {}", ptl::signalName(signo));
-        serverManager.stop(true);
-        if (monitorPipe)
-            monitorPipe.reset();
-        if (signo == SIGHUP)
-            g_reload = 1;
-    });
-    unblockSignals();
-    
-    
-    if (monitorDesc) {
-        monitorPipe = std::make_shared<asio::readable_pipe>(ctxt, monitorDesc->get());
-        monitorDesc->detach();
-        monitorPipe->async_read_some(asio::buffer(dummyBuffer), [&](asio::error_code /*ec*/, size_t /*bytesRead*/) {
-            if (!monitorPipe)
-                return;
-            WSDLOG_INFO("Parent process exited");
-            kill(getpid(), SIGINT);
+    bool reload = false;
+    std::optional<asio::readable_pipe> parentMonitorPipe;
+    {
+        asio::signal_set signals(ctxt, SIGINT, SIGTERM, SIGHUP);
+        
+        signals.async_wait([&](const asio::error_code & ec, int signo){
+            if (ec)
+                throw std::system_error(ec, "async waiting for signal failed");
+            WSDLOG_INFO("Received signal: {}", ptl::signalName(signo));
+            blockSignals();
+            serverManager.stop(true);
+            if (parentMonitorPipe)
+                parentMonitorPipe.reset();
+            if (signo == SIGHUP)
+                reload = true;
         });
+        unblockSignals();
+        
+        
+        if (parentPipeDesc) {
+            parentMonitorPipe.emplace(ctxt, parentPipeDesc->get());
+            parentPipeDesc->detach();
+            parentMonitorPipe->async_read_some(asio::buffer(dummyBuffer), [&](asio::error_code /*ec*/, size_t /*bytesRead*/) {
+                if (!parentMonitorPipe) //if we are already stopped by a signal
+                    return;
+                WSDLOG_INFO("Parent process exited");
+                kill(getpid(), SIGINT);
+            });
+        }
+        
+        serverManager.start();
+        
+        ctxt.run();
+
+        if (reload) {
+            //We need to re-check signals here in case TERM/INT got delivered 
+            //while we were getting out of the Asio loop.
+            
+            //Loop while previous signals are available
+            for ( ; ; ) {
+                int pendingSignal = 0;
+                signals.async_wait([&](const asio::error_code & ec, int signo){
+                    if (!ec)
+                        pendingSignal = signo;
+                });
+                ctxt.restart();
+                ctxt.poll();
+                if (pendingSignal == 0)
+                    break;
+
+                WSDLOG_INFO("Received signal: {}", ptl::signalName(pendingSignal));
+                if (pendingSignal == SIGINT || pendingSignal == SIGTERM) {
+                    reload = false;
+                    break;
+                }
+            }
+        }
     }
     
-    serverManager.start();
-    
-    ctxt.run();
-    
+    //signals destructor resets to SIG_DFL
+    setDefaultSignalHandlers();
+
     WSDLOG_INFO("Stopped processing");
+    return reload;
+}
+
+static bool runStandalone(AppState & appState) {
+
+    appState.notify(DaemonStatus::Ready);
+    bool reload = serve(appState.config(), nullptr);
+    
+    if (!reload)
+        appState.notify(DaemonStatus::Stopping);
+
+    return reload;
+}
+
+static bool runChild(AppState & appState, ptl::Pipe & monitorPipe) {
+#if HAVE_OS_LOG
+    OsLogHandle::resetInChild();
+#endif
+    
+    WSDLOG_INFO("Child started");
+    
+    appState.postForkInServerProcess();
+    
+    monitorPipe.writeEnd.close();
+                    
+    return serve(appState.config(), &monitorPipe.readEnd);
+}
+
+static auto runParent(AppState & appState,
+                      ptl::ChildProcess & childProcess,
+                      ptl::Pipe & monitorPipe) -> std::pair<int, bool> {
+    monitorPipe.readEnd.close();
+                
+    appState.notify(DaemonStatus::Ready);
+    auto [ret, reload] = waitForChild(childProcess);
+    if (!reload) {
+        appState.notify(DaemonStatus::Stopping);
+    }
+    return {ret, reload};
 }
 
 auto runServer(AppState & appState) -> int {
@@ -135,12 +215,13 @@ auto runServer(AppState & appState) -> int {
     try {
         for ( ; ; ) {
             
+            std::optional<ptl::ChildProcess> maybeChildProcess;
+            //pipe must die before maybeChildProcess since
+            //its destructor waits on child that exits when the
+            //pipe is closed
             ptl::Pipe monitorPipe;
             
-            blockSignals();
-            
             appState.reload();
-            g_reload = 0;
             
             if (appState.shouldFork()) {
                 
@@ -150,47 +231,26 @@ auto runServer(AppState & appState) -> int {
                 
                 appState.preFork();
                 
-                g_maybeChildProcess = ptl::forkProcess();
+                maybeChildProcess = ptl::forkProcess();
             }
             
-            if (!g_maybeChildProcess) { //standalone
+            if (!maybeChildProcess) { //standalone
                 
-                appState.notify(DaemonStatus::Ready);
-                serve(appState.config(), nullptr);
-                
-                if (!g_reload) {
-                    appState.notify(DaemonStatus::Stopping);
+                bool reload = runStandalone(appState);
+                if (!reload)
                     return EXIT_SUCCESS;
-                }
                 
-            } else if (!*g_maybeChildProcess) { //child
+            } else if (!*maybeChildProcess) { //child
 
-            #if HAVE_OS_LOG
-                OsLogHandle::resetInChild();
-            #endif
+                bool reload = runChild(appState, monitorPipe);
                 
-                WSDLOG_INFO("Child started");
-                
-                appState.postForkInServerProcess();
-                
-                monitorPipe.writeEnd.close();
-                                
-                serve(appState.config(), &monitorPipe.readEnd);
-                
-                return g_reload ? EXIT_RELOAD : EXIT_SUCCESS;
+                return reload ? EXIT_RELOAD : EXIT_SUCCESS;
                 
             } else { //parent
-                
-                monitorPipe.readEnd.close();
-                
-                appState.notify(DaemonStatus::Ready);
-                if (auto res = waitForChild())
-                    return *res;
-                
-                if (!g_reload) {
-                    appState.notify(DaemonStatus::Stopping);
-                    return EXIT_SUCCESS;
-                }
+
+                auto [ret, reload] = runParent(appState, *maybeChildProcess, monitorPipe);
+                if (!reload)
+                    return ret;
             }
             
             appState.notify(DaemonStatus::Reloading);
@@ -213,14 +273,9 @@ int main(int argc, char * argv[]) {
         g_controlSignals.add(SIGHUP);
         blockSignals();
         
-        //set default handlers
-        ptl::setSignalHandler(SIGINT, [](int) {
-            exit(EXIT_SUCCESS);
-        });
-        ptl::setSignalHandler(SIGTERM, [](int) {
-            exit(EXIT_SUCCESS);
-        });
-        ptl::setSignalHandler(SIGHUP, SIG_IGN);
+        setDefaultSignalHandlers();
+        //avoid inherited SIGCHLD disposition
+        ptl::setSignalHandler(SIGCHLD, SIG_DFL);
                 
         umask(S_IRWXG | S_IRWXO);
         
