@@ -457,6 +457,8 @@ auto HttpRequestHandler::parseHeader(const std::byte * first, const std::byte * 
     m_shouldClose = m_request.getShouldClose();
     
     m_state = State::InBody;
+    if (m_contentRemaining == 0 || readEnd != last)
+        return parseBody(readEnd, last);
     return {ParseResult::Continue, readEnd};
 }
 
