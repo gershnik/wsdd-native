@@ -410,7 +410,7 @@ auto HttpRequestHandler::parseIncoming(const std::byte * first, const std::byte 
             return res.first;
         if (res.first == ParseResult::Done) {
             if (res.second != last) { //extra bytes in request
-                WSDLOG_WARN("{}: client attempts pipelining - returning an error", m_owner->m_connDesc);
+                WSDLOG_INFO("{}: client attempts pipelining, refusing request", m_owner->m_connDesc);
                 m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
                 return ParseResult::Error;
             }
