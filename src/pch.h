@@ -98,6 +98,7 @@
 #include <stdio.h>
 
 #include <sys/mman.h>
+#include <sys/resource.h>
 
 #if WSDDN_PLATFORM_APPLE
 

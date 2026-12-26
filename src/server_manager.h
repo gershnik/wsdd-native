@@ -7,6 +7,8 @@
 #include "wsd_server.h"
 #include "interface_monitor.h"
 
+extern size_t g_httpMaxConnections;
+
 
 class ServerManager : public InterfaceMonitor::Handler {
 

@@ -32,6 +32,14 @@ public:
 
     void notify(DaemonStatus status);
 
+    size_t getFdLimit() const noexcept
+        { return m_fdLimit; }
+    
+    size_t setFdLimit(size_t val) {
+        m_fdLimit = setSoftFdLimit(val);
+        return m_fdLimit;
+    }
+
 private:
     void init();
     void refresh();
@@ -57,6 +65,7 @@ private:
     std::optional<std::filesystem::path> m_pidFilePath;
     PidFile m_pidFile;
     refcnt_ptr<Config> m_config;
+    size_t m_fdLimit;
 };
 
 #endif

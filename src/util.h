@@ -161,6 +161,19 @@ inline void redirectStdFile(FILE * from, const ptl::FileDescriptor & to) {
     duplicateTo(to, from); //yes, reversed! we make the descriptor "get into" FILE
 }
 
+inline size_t getSoftFdLimit() {
+    rlimit lim = ptl::getResourceLimit(RLIMIT_NOFILE);
+    return size_t(std::min(lim.rlim_cur, rlim_t(std::numeric_limits<size_t>::max())));
+}
+
+inline size_t setSoftFdLimit(size_t val) {
+    rlimit lim = ptl::getResourceLimit(RLIMIT_NOFILE);
+    lim.rlim_cur = std::min(rlim_t(val), lim.rlim_max);
+    ptl::setResourceLimit(RLIMIT_NOFILE, lim);
+    return size_t(std::min(lim.rlim_cur, rlim_t(std::numeric_limits<size_t>::max())));
+}
+
+
 extern std::mt19937 g_Random; 
 
 

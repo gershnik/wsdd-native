@@ -15,6 +15,8 @@ namespace ip = asio::ip;
 
 class HttpServerImpl;
 
+size_t g_httpMaxConnections = 0; //set from main and server manager
+static size_t g_httpConnectionCount = 0;
 static constexpr size_t g_httpMaxConnectionsFromSameAddress = 20;
 static constexpr size_t g_httpMaxContentLength = 256 * 1024;
 static constexpr auto g_httpMaxConnectionDuration = std::chrono::seconds(5);
@@ -142,6 +144,7 @@ public:
         for(auto & con: m_connections) {
             con->stop();
         }
+        g_httpConnectionCount -= m_connections.size();
         m_connections.clear();
     }
 
@@ -159,6 +162,7 @@ private:
 
 private:
     ~HttpServerImpl() noexcept {
+        g_httpConnectionCount -= m_connections.size();
     }
 
     void handleConnection(ip::tcp::socket && socket);
@@ -237,10 +241,18 @@ void HttpServerImpl::handleConnection(ip::tcp::socket && socket) {
         WSDLOG_INFO("{}: too many simultaneous connections from {}, dropping oldest", m_serverDesc, remoteAddr.to_string());
         oldestWithTheSameAddr->stop();
         m_connections.erase(oldestWithTheSameAddr);
+        --g_httpConnectionCount;
+    }
+
+    if (g_httpConnectionCount >= g_httpMaxConnections) {
+        WSDLOG_ERROR("{}: too many simultaneous connections ({}, max {}), refusing to accept {}", 
+                     m_serverDesc, g_httpConnectionCount, g_httpMaxConnections, remoteAddr.to_string());
+        return;
     }
 
     auto connection = make_refcnt<HttpConnection>(m_config, std::move(socket), remoteAddr);
     m_connections.insert(connection);
+    ++g_httpConnectionCount;
     connection->start(*this);
     if (wasEmpty)
         scheduleGC();
@@ -269,6 +281,7 @@ void HttpServerImpl::scheduleGC() {
                 WSDLOG_INFO("{}: dropping stale connection from {}", m_serverDesc, con->remoteAddress().to_string());
                 con->stop();
                 it = m_connections.erase(it);
+                --g_httpConnectionCount;
             } else {
                 ++it;
             }
@@ -281,6 +294,7 @@ void HttpServerImpl::scheduleGC() {
 
 void HttpServerImpl::onConnectionFinished(const refcnt_ptr<HttpConnection> & connection) {
     m_connections.erase(connection);
+    --g_httpConnectionCount;
     connection->stop();
     if (m_connections.empty())
         m_gcTimer.cancel();

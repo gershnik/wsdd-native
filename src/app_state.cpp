@@ -7,7 +7,8 @@
 AppState::AppState(int argc, char ** argv, std::set<int> untouchedSignals):
     m_untouchedSignals(std::move(untouchedSignals)),
     m_envColorStatus(Argum::environmentColorStatus()),
-    m_mainPid(getpid()) {
+    m_mainPid(getpid()),
+    m_fdLimit(getSoftFdLimit()) {
         
     m_origCommandLine.parse(argc, argv, m_envColorStatus);
     m_currentCommandLine = m_origCommandLine;
