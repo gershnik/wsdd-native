@@ -223,7 +223,7 @@ private:
             replacePlaceholdersInSelfSiblingsAndChildren(*child, data);
     }
     
-    std::u8string replaceInString(sys_string::char_access & str, const ResponseToGet & data) {
+    std::u8string replaceInString(std::u8string_view str, const ResponseToGet & data) {
         std::u8string ret;
         ret.reserve(str.size());
         
@@ -280,11 +280,11 @@ private:
         if (node.type() == XML_TEXT_NODE) {
             auto cont = node.getContent();
             
-            sys_string::char_access access(cont);
-            if (std::find(access.begin(), access.end(), u8'$') == access.end())
+            std::u8string_view contView = viewOf(cont);
+            if (std::find(contView.begin(), contView.end(), u8'$') == contView.end())
                 return;
             
-            auto replaced = replaceInString(access, data);
+            auto replaced = replaceInString(contView, data);
             node.setContent(replaced.c_str());
             
         } else if (node.type() == XML_ELEMENT_NODE) {
@@ -500,6 +500,93 @@ private:
         auto responseDoc = responseBuilder.build();
         return responseDoc->dump();
     }
+
+    auto checkTypes(XmlDoc & doc, XmlNode * typesNode) -> bool {
+
+        auto types = typesNode->getContent();
+        if (!types)
+            return true;
+
+        auto isValidDeviceType = [&](const sys_string & prefix, const sys_string & name) {
+            if (name == S("Device")) {
+                auto prefixNs = doc.searchNs(*typesNode, 
+                                             !prefix.empty() ? xml_str(prefix) : nullptr);
+                return prefixNs && prefixNs->href() == g_wsdpUri;
+
+            } else if (name == S("Computer")) {
+                auto prefixNs = doc.searchNs(*typesNode, 
+                                             !prefix.empty() ? xml_str(prefix) : nullptr);
+                return prefixNs && prefixNs->href() == g_pubUri;
+            }
+            return false;
+        };
+
+        sys_string_builder prefixBuilder;
+        sys_string_builder nameBuilder;
+        enum {
+            inWhiteSpace,
+            inPrefix,
+            inName
+        } state = inWhiteSpace;
+        for (char32_t c: utf32_owning_view<std::u8string_view>(viewOf(types))) {
+            switch(state) {
+                case inWhiteSpace:
+                    if (!is_xml_whitespace(c)) {
+                        if (c == U':') {
+                            WSDLOG_WARN("{}: Invalid types '{}' in Probe message", m_serverDesc, (const char *)types.get());
+                            return false;
+                        }
+                        prefixBuilder.append(c);
+                        state = inPrefix;
+                    }
+                    continue;
+                case inPrefix:
+                    if (c == U':') {
+                        state = inName;
+                        continue;
+                    }
+                    if (is_xml_whitespace(c)) {
+                        auto name = prefixBuilder.build();
+                        if (!isValidDeviceType(S(""), name)) {
+                            WSDLOG_WARN("{}: Invalid types '{}' in Probe message", m_serverDesc, (const char *)types.get());
+                            return false;
+                        }
+                        state = inWhiteSpace;
+                        continue;
+                    }
+                    prefixBuilder.append(c);
+                    continue;
+                case inName:
+                    if (is_xml_whitespace(c)) {
+                        auto prefix = prefixBuilder.build();
+                        auto name = nameBuilder.build();
+                        if (!isValidDeviceType(prefix, name)) {
+                            WSDLOG_WARN("{}: Invalid type '{}' in Probe message", m_serverDesc, (const char *)types.get());
+                            return false;
+                        }
+                        state = inWhiteSpace;
+                        continue;
+                    }
+                    nameBuilder.append(c);
+                    continue;
+            }
+        }
+        if (state == inPrefix) {
+            auto name = prefixBuilder.build();
+            if (!isValidDeviceType(S(""), name)) {
+                WSDLOG_WARN("{}: Invalid types '{}' in Probe message", m_serverDesc, (const char *)types.get());
+                return false;
+            }
+        } else if (state == inName) {
+            auto prefix = prefixBuilder.build();
+            auto name = nameBuilder.build();
+            if (!isValidDeviceType(prefix, name)) {
+                WSDLOG_WARN("{}: Invalid types '{}' in Probe message", m_serverDesc, (const char *)types.get());
+                return false;
+            }
+        }
+        return true;
+    }
     
     auto handleProbe(XmlDoc & doc, XPathContext & xpathCtxt, WSDResponseBuilder & responseBuilder) -> bool {
         
@@ -513,29 +600,22 @@ private:
         xpathCtxt.setContextNode(*probeNode);
         auto scopesNode = xpathCtxt.eval(u8"./wsd:Scopes")->firstNode();
         if (scopesNode) {
-            WSDLOG_WARN("{}: Unexpected wsd:Scopes in Probe message", m_serverDesc);
-            return false;
+            auto content = scopesNode->getContent();
+            std::u8string_view contView = viewOf(content);
+            if (std::find_if(contView.begin(), contView.end(), [] (char8_t c) {
+                return !is_xml_whitespace(c);
+            }) != contView.end()) {
+
+                WSDLOG_WARN("{}: Unexpected wsd:Scopes in Probe message", m_serverDesc);
+                return false;
+            }
         }
 
         auto typesNode = xpathCtxt.eval(u8"./wsd:Types")->firstNode();
-        if (!typesNode) {
-            WSDLOG_WARN("{}: No wsd:Types in Probe message", m_serverDesc);
+        if (typesNode && !checkTypes(doc, typesNode)) {
             return false;
         }
-
-        sys_string types = typesNode->getContent();
-        const auto & [prefix, type] = types.partition_at_first(U':').value_or(std::pair(S(""), S("")));
-        if (prefix.empty() || type != S("Device")) {
-            WSDLOG_WARN("{}: Invalid type '{}' in Probe message", m_serverDesc, type);
-            return false;
-        }
-
-        auto prefixNs = doc.searchNs(*typesNode, xml_str(prefix));
-        if (!prefixNs || prefixNs->href() != g_wsdpUri) {
-            WSDLOG_WARN("{}: Invalid type prefix '{}' in Probe message", m_serverDesc, prefix);
-            return false;
-        }
-
+        
         responseBuilder.setAction(g_wsdUri + S("/ProbeMatches"));
         responseBuilder.setBody(WSDResponseBuilder::ProbeMatch{
             .endpointIdentifier = m_config->endpointIdentifier()
