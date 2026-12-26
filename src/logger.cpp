@@ -192,9 +192,10 @@ void FmtSucksBufferSystemD::flush(bool final) {
             writePartial(src);
             break;
         }
-        writePartial(std::span(src.begin(), eol + 1));
+        size_t prefixSize = eol - src.begin() + 1;
+        writePartial(src.first(prefixSize));
         writePartial(systemdNameOf(m_sev));
-        src = std::span(eol + 1, src.end());
+        src = src.subspan(prefixSize);
     }
     clear();
 }
