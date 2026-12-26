@@ -22,12 +22,10 @@ auto boundedAddDigit(unsigned & value, unsigned digit, unsigned maxVal) -> bool 
 
 void HttpRequestParser::reset() {
     m_state = method_start;
-    m_methodBuilder.clear();
-    m_uriBuilder.clear();
+    m_accumulator1.clear();
+    m_accumulator2.clear();
     m_versionMajor = 0;
     m_versionMinor = 0;
-    m_headerNameBuilder.clear();
-    m_headerValueBuilder.clear();
     m_totalHeadersSize = 0;
 }
 
@@ -37,39 +35,41 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
         if (!isChar(input) || isCtl(input) || isTSpecial(input))
             return Bad;
         
-        m_methodBuilder.append(input);
+        m_accumulator1 += input;
         m_state = method;
         return Indeterminate;
     
     case method:
         if (input == u8' ') {
-            req.method = m_methodBuilder.build();
+            req.method = m_accumulator1;
+            m_accumulator1.clear();
             m_state = uri;
             return Indeterminate;
         }
         if (!isChar(input) || isCtl(input) || isTSpecial(input))
             return Bad;
     
-        if (m_methodBuilder.storage_size() == s_maxMethodSize)
+        if (m_accumulator1.size() == s_maxMethodSize)
             return Bad;
-        m_methodBuilder.append(input);
+        m_accumulator1 += input;
         return Indeterminate;
     
     case uri:
         if (input == u8' ') {
-            if (m_uriBuilder.empty())
+            if (m_accumulator1.empty())
                 return Bad;
 
-            req.uri = m_uriBuilder.build();
+            req.uri = m_accumulator1;
+            m_accumulator1.clear();
             m_state = http_version_h;
             return Indeterminate;
         }
         if (isCtl(input))
             return Bad;
       
-        if (m_uriBuilder.storage_size() == s_maxUriSize)
+        if (m_accumulator1.size() == s_maxUriSize)
             return Bad;
-        m_uriBuilder.append(input);
+        m_accumulator1 += input;
         return Indeterminate;
   
     case http_version_h:
@@ -180,7 +180,7 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
     
         if (m_totalHeadersSize == s_maxHeadersSize)
             return Bad;
-        m_headerNameBuilder.append(input);
+        m_accumulator1 += input;
         ++m_totalHeadersSize;
         m_state = header_name;
         return Indeterminate;
@@ -196,7 +196,7 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
 
         if (m_totalHeadersSize == s_maxHeadersSize)
             return Bad;
-        m_headerNameBuilder.append(input);
+        m_accumulator1 += input;
         ++m_totalHeadersSize;
         return Indeterminate;
     
@@ -213,7 +213,7 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
 
         if (m_totalHeadersSize == s_maxHeadersSize)
             return Bad;
-        m_headerValueBuilder.append(input);
+        m_accumulator2 += input;
         ++m_totalHeadersSize;
         m_state = header_value;
         return Indeterminate;
@@ -228,20 +228,23 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
     
         if (m_totalHeadersSize == s_maxHeadersSize)
             return Bad;
-        m_headerValueBuilder.append(input);
+        m_accumulator2 += input;
         ++m_totalHeadersSize;
         return Indeterminate;
     
     case expecting_line_end_lf:
         if (input == u8'\n') {
-            auto & chars = m_headerValueBuilder.chars();
             size_t trimmedSize = 0;
-            for (trimmedSize = chars.size(); trimmedSize != 0; --trimmedSize) {
-                if (char c = chars[trimmedSize - 1]; c != u8' ' && c != u8'\t')
+            for (trimmedSize = m_accumulator2.size(); trimmedSize != 0; --trimmedSize) {
+                if (char c = m_accumulator2[trimmedSize - 1]; c != u8' ' && c != u8'\t')
                     break;
             }
-            chars.resize(trimmedSize);
-            req.headers.emplace(m_headerNameBuilder.build(), m_headerValueBuilder.build());
+            m_accumulator2.resize(trimmedSize);
+            if (!req.addHeader(m_accumulator1, m_accumulator2))
+                return Bad;
+            
+            m_accumulator1.clear();
+            m_accumulator2.clear();
             m_state = header_line_start;
             return Indeterminate;
         }

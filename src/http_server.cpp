@@ -138,6 +138,9 @@ public:
         m_connections.clear();
     }
 
+    bool isPathAllowed(const std::string & path)
+        { return path == m_allowedPath; }
+
     auto handleHttpRequest(std::unique_ptr<XmlDoc> doc) -> std::optional<XmlCharBuffer>;
     void onConnectionFinished(const refcnt_ptr<HttpConnection> & con);
 
@@ -158,6 +161,7 @@ private:
     ip::tcp::acceptor m_acceptor;
     asio::steady_timer m_gcTimer;
     sys_string m_serverDesc;
+    std::string m_allowedPath;
 
     std::set<refcnt_ptr<HttpConnection>> m_connections;
 };
@@ -174,7 +178,10 @@ HttpServerImpl::HttpServerImpl(asio::io_context & ctxt, const refcnt_ptr<Config>
     m_config(config),
     m_acceptor(ctxt),
     m_gcTimer(ctxt),
-    m_serverDesc(sys_format("HTTP on {}({})", iface.name, endpoint.address().is_v6() ? "v6" : "v4")) {
+    m_serverDesc(sys_format("HTTP on {}({})", iface.name, endpoint.address().is_v6() ? "v6" : "v4")),
+    m_allowedPath("/") {
+
+    m_allowedPath += m_config->httpPath().c_str();
 
     m_acceptor.open(endpoint.protocol());
     m_acceptor.set_option(ip::tcp::socket::reuse_address(true));
@@ -408,18 +415,17 @@ auto HttpRequestHandler::parseHeader(const std::byte * first, const std::byte * 
 
     WSDLOG_DEBUG("{}: {} {}", m_owner->m_connDesc, m_request.method, m_request.uri);
     
-    if (m_request.method != S("POST") || m_request.uri != S("/") + m_owner->m_config->httpPath()) {
+    if (m_request.method != "POST" || !m_owner->m_owner->isPathAllowed(m_request.uri)) {
         m_response = HttpResponse::makeStockResponse(HttpResponse::NotFound);
         return {ParseResult::Error, readEnd};
     }
 
-    auto contentLengthRes = m_request.getContentLength();
-    if (!contentLengthRes || !contentLengthRes.assume_value()) {
+    auto contentLength = m_request.contentLength.value_or(0);
+    if (!contentLength) {
         WSDLOG_INFO("{}: missing Content-Length header", m_owner->m_connDesc);
         m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
         return {ParseResult::Error, readEnd};
     }
-    auto contentLength = *contentLengthRes.assume_value();
     if (contentLength > g_httpMaxContentLength) {
         WSDLOG_INFO("{}: Content-Length {} is too big", m_owner->m_connDesc, contentLength);
         m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
@@ -428,28 +434,25 @@ auto HttpRequestHandler::parseHeader(const std::byte * first, const std::byte * 
     m_contentRemaining = contentLength;
     
 
-    auto contentTypeRes = m_request.getContentType();
-    if (!contentTypeRes) {
-        WSDLOG_INFO("{}: missing Content-Type header", m_owner->m_connDesc);
-        m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
-        return {ParseResult::Error, readEnd};
-    }
-    if (contentTypeRes.assume_value()) {
-        const std::vector<sys_string> & contentTypeParts = *contentTypeRes.assume_value();
-        if (contentTypeParts.size() < 1 || contentTypeParts.size() > 2 || contentTypeParts[0] != S("application/soap+xml")) {
-            WSDLOG_INFO("{}: invalid Content-Type '{}'", m_owner->m_connDesc,
-                         S(",").join(contentTypeParts.begin(), contentTypeParts.end()));
+    if (m_request.contentType) {
+        auto & contentType = *m_request.contentType;
+        ContentTypeParser ctparser(contentType);
+        if (HttpRequest::compareTokens(ctparser.fullType(), "application/soap+xml") != std::weak_ordering::equivalent) {
+            WSDLOG_INFO("{}: invalid Content-Type '{}'", m_owner->m_connDesc, contentType);
             m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
             return {ParseResult::Error, readEnd};
         }
-        if (contentTypeParts.size() == 2) {
-            if (!contentTypeParts[1].starts_with(S("charset="))) {
-                WSDLOG_INFO("{}: invalid Content-Type '{}'", m_owner->m_connDesc,
-                             S(",").join(contentTypeParts.begin(), contentTypeParts.end()));
+        std::string charset;
+        for (const auto & param: ctparser.params()) {
+            if (HttpRequest::compareTokens(param.first, "charset") != std::weak_ordering::equivalent) {
+                WSDLOG_INFO("{}: invalid Content-Type '{}'", m_owner->m_connDesc, contentType);
                 m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
                 return {ParseResult::Error, readEnd};
             }
-            auto charset = contentTypeParts[1].remove_prefix(S("charset="));
+            charset = param.second;
+            break;
+        }
+        if (!charset.empty()) {
             m_contentParser = XmlParserContext::createPush(xml_str(charset));
         } else {
             m_contentParser = XmlParserContext::createPush();

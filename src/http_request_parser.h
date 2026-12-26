@@ -102,12 +102,10 @@ private:
         expecting_end_lf
     } m_state = method_start;
 
-    sys_string_builder m_methodBuilder;
-    sys_string_builder m_uriBuilder;
+    std::string m_accumulator1;
+    std::string m_accumulator2;
     unsigned m_versionMajor = 0;
     unsigned m_versionMinor = 0;
-    sys_string_builder m_headerNameBuilder;
-    sys_string_builder m_headerValueBuilder;
     unsigned m_totalHeadersSize = 0;
 };
 
