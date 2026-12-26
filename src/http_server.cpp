@@ -33,10 +33,12 @@ private:
         Done
     };
 public:
-    HttpConnection(const refcnt_ptr<Config> & config, ip::tcp::socket && socket):
+    HttpConnection(const refcnt_ptr<Config> & config, 
+                   ip::tcp::socket && socket,
+                    const asio::ip::address & remoteAddress):
         m_config(config),
         m_socket(std::move(socket)),
-        m_remoteAddr(m_socket.remote_endpoint().address()),
+        m_remoteAddr(remoteAddress),
         m_startTime(std::chrono::steady_clock::now())
     {}
 
@@ -173,7 +175,10 @@ void HttpServerImpl::handleConnection(ip::tcp::socket && socket) {
 
     bool wasEmpty = m_connections.empty();
     
-    auto remoteAddr = socket.remote_endpoint().address();
+    std::error_code ec;
+    auto remoteAddr = socket.remote_endpoint(ec).address();
+    if (ec)
+        return;
     size_t sameAddrCount = 0;
     refcnt_ptr<HttpConnection> oldestWithTheSameAddr;
     for(auto & con: m_connections) {
@@ -189,7 +194,7 @@ void HttpServerImpl::handleConnection(ip::tcp::socket && socket) {
         m_connections.erase(oldestWithTheSameAddr);
     }
 
-    auto connection = make_refcnt<HttpConnection>(m_config, std::move(socket));
+    auto connection = make_refcnt<HttpConnection>(m_config, std::move(socket), remoteAddr);
     m_connections.insert(connection);
     connection->start(*this);
     if (wasEmpty)
