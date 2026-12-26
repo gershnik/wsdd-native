@@ -16,6 +16,8 @@ This release contains a few changes that are technically "breaking", though unli
   - The `WSDDN_WITH_SYSTEMD` CMake configuration option is no longer used and ignored if passed.
   - You no longer need systemd development libraries to build wsddn with systemd support.
 - The `--launchd` command-line option that hasn't actually done anything for a long time is now documented as being a no-op and obsolete. It will be removed in a future major release.
+- Relative paths in the config file are now resolved relative to the config file's directory and not the
+  current working directory.
 - The dependency on the seemingly no-longer-maintained spdlog library has been removed. The `WSDDN_PREFER_SYSTEM_SPDLOG` CMake option is no longer used and ignored.
 - Timestamps in log files are now in UTC rather than local time.
 - The configuration file now supports TOML 1.1 syntax (if the app is built with the bundled tomlplusplus library).

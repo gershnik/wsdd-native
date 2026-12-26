@@ -138,22 +138,22 @@ static auto setMemberOf(CommandLine & cmdline, sys_string val) {
     }
 }
 
-static auto setSmbConf(CommandLine & cmdline, std::string_view val) {
+static auto setSmbConf(CommandLine & cmdline, std::filesystem::path val, const std::filesystem::path * base = nullptr) {
     if (val.empty())
         throw Parser::ValidationError("smb.conf path cannot be empty");
-    auto value = absolute(std::filesystem::path(val));
-    if (!exists(value))
+    val = !base ? absolute(val) : *base / val;
+    if (!exists(val))
         throw Parser::ValidationError("smb.conf path does not exist");
-    cmdline.smbConf.emplace(std::move(value));
+    cmdline.smbConf.emplace(std::move(val));
 }
 
-static auto setMetadataFile(CommandLine & cmdline, std::string_view val) {
+static auto setMetadataFile(CommandLine & cmdline, std::filesystem::path val, const std::filesystem::path * base = nullptr) {
     if (val.empty())
         throw Parser::ValidationError("metadata path cannot be empty");
-    auto value = absolute(std::filesystem::path(val));
-    if (!exists(value))
+    val = !base ? absolute(val) : *base / val;
+    if (!exists(val))
         throw Parser::ValidationError("metadata path does not exist");
-    cmdline.metadataFile.emplace(std::move(value));
+    cmdline.metadataFile.emplace(std::move(val));
 }
 
 static auto setLogLevel(CommandLine & cmdline, unsigned decrease) {
@@ -164,15 +164,15 @@ static auto setLogLevel(CommandLine & cmdline, unsigned decrease) {
     cmdline.logLevel = level;
 }
 
-static auto setLogFile(CommandLine & cmdline, std::string_view val) {
+static auto setLogFile(CommandLine & cmdline, std::filesystem::path val, const std::filesystem::path * base = nullptr) {
     if (val.empty())
         throw Parser::ValidationError("log file path cannot be empty");
 #if HAVE_OS_LOG
     if (cmdline.logToOsLog && *cmdline.logToOsLog)
         throw Parser::ValidationError("logging to file and system log are mutually exclusive");
 #endif
-    auto value = absolute(std::filesystem::path(val));
-    cmdline.logFile.emplace(std::move(value));
+    val = !base ? absolute(val) : *base / val;
+    cmdline.logFile.emplace(std::move(val));
 }
 
 #if HAVE_OS_LOG
@@ -185,11 +185,11 @@ static auto setLogToOsLog(CommandLine & cmdline, bool val) {
 
 #endif
 
-static auto setPidFile(CommandLine & cmdline, std::string_view val) {
+static auto setPidFile(CommandLine & cmdline, std::filesystem::path val, const std::filesystem::path * base = nullptr) {
     if (val.empty())
         throw Parser::ValidationError("pid file path cannot be empty");
-    auto value = absolute(std::filesystem::path(val));
-    cmdline.pidFile.emplace(std::move(value));
+    val = !base ? absolute(val) : *base / val;
+    cmdline.pidFile.emplace(std::move(val));
 }
 
 static auto setRunAs(CommandLine & cmdline, std::string_view val) {
@@ -200,22 +200,20 @@ static auto setRunAs(CommandLine & cmdline, std::string_view val) {
     cmdline.runAs.emplace(parseUser(val));
 }
 
-static auto setChrootDir(CommandLine & cmdline, std::string_view val) {
+static auto setChrootDir(CommandLine & cmdline, std::filesystem::path val, const std::filesystem::path * base = nullptr) {
     if (getuid() != 0)
         throw Parser::ValidationError("you must start " WSDDN_PROGNAME " as root to use chroot path");
     if (val.empty())
         throw Parser::ValidationError("chroot path cannot be empty");
-    std::filesystem::path value;
     if (val == "failfs:/") {
         if (!failFsAvailable())
             throw Parser::ValidationError("FailFS is not supported on this operating system");
-        value = val;
     } else {
-        value = absolute(std::filesystem::path(val));
-        if (!exists(value))
+        val = !base ? absolute(val) : *base / val;
+        if (!exists(val))
             throw Parser::ValidationError("chroot path does not exist");
     }
-    cmdline.chrootDir.emplace(std::move(value));
+    cmdline.chrootDir.emplace(std::move(val));
 }
 
 static std::string colorTagged(std::string_view str) {
@@ -349,7 +347,7 @@ void CommandLine::parse(int argc, char * argv[], ColorStatus envColorStatus) {
                handler([&](std::string_view val) {
         if (val.empty())
             throw Parser::ValidationError("--config path cannot be empty");
-        this->configFile.emplace(val);
+        this->configFile.emplace(absolute(std::filesystem::path(val)));
     }));
     parser.add(Option("--unixd").
                help("run as a traditional UNIX daemon").
@@ -544,12 +542,13 @@ void CommandLine::parse(int argc, char * argv[], ColorStatus envColorStatus) {
     }
 }
 
-void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & value) {
+void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & value, 
+                                 const std::filesystem::path & basePath) {
     
     //Network options
     if (keyName == "interfaces"sv) {
         
-        setConfigValue<toml::array>(!this->interfaces.empty(), keyName, value, [this](const toml::array & val) {
+        setConfigValue<toml::array>(!this->interfaces.empty(), keyName, value, [&](const toml::array & val) {
             
             for(auto & el : val) {
                 auto * name = el.as_string();
@@ -564,7 +563,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
 
     } else if (keyName == "include-patterns"sv) {
         
-        setConfigValue<toml::array>(!this->includePatterns.empty(), keyName, value, [this](const toml::array & val) {
+        setConfigValue<toml::array>(!this->includePatterns.empty(), keyName, value, [&](const toml::array & val) {
             
             for(auto & el : val) {
                 auto * name = el.as_string();
@@ -579,7 +578,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
 
     } else if (keyName == "exclude-patterns"sv) {
         
-        setConfigValue<toml::array>(!this->excludePatterns.empty(), keyName, value, [this](const toml::array & val) {
+        setConfigValue<toml::array>(!this->excludePatterns.empty(), keyName, value, [&](const toml::array & val) {
             
             for(auto & el : val) {
                 auto * name = el.as_string();
@@ -594,13 +593,13 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         
     } else if (keyName == "allowed-address-family"sv) {
         
-        setConfigValue<std::string>(bool(this->allowedAddressFamily), keyName, value, [this](const toml::value<std::string> & val) {
+        setConfigValue<std::string>(bool(this->allowedAddressFamily), keyName, value, [&](const toml::value<std::string> & val) {
             setAllowedAddressFamily(*this, sys_string(*val));
         });
         
     } else if (keyName == "hoplimit"sv) {
         
-        setConfigValue<int64_t>(bool(this->hoplimit), keyName, value, [this](const toml::value<int64_t> & val) {
+        setConfigValue<int64_t>(bool(this->hoplimit), keyName, value, [&](const toml::value<int64_t> & val) {
             if (*val < 1)
                 throw ConfigFileError("hoplimit value must be greater than 0", LogSeverity::Error, val.source());
             this->hoplimit = int((unsigned short)*val);
@@ -608,7 +607,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         
     } else if (keyName == "source-port"sv) {
         
-        setConfigValue<int64_t>(bool(this->sourcePort), keyName, value, [this](const toml::value<int64_t> & val) {
+        setConfigValue<int64_t>(bool(this->sourcePort), keyName, value, [&](const toml::value<int64_t> & val) {
             if (*val < 0 || *val >= 65536)
                 throw ConfigFileError("source-port value must be in [0, 65536) range", LogSeverity::Error, val.source());
             this->sourcePort = uint16_t(*val);
@@ -620,31 +619,31 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
     
     if (keyName == "uuid"sv) {
         
-        setConfigValue<std::string>(bool(this->uuid), keyName, value, [this](const toml::value<std::string> & val) {
+        setConfigValue<std::string>(bool(this->uuid), keyName, value, [&](const toml::value<std::string> & val) {
             setUuid(*this, sys_string(*val));
         });
         
     } else if (keyName == "hostname"sv) {
         
-        setConfigValue<std::string>(bool(this->hostname), keyName, value, [this](const toml::value<std::string> & val) {
+        setConfigValue<std::string>(bool(this->hostname), keyName, value, [&](const toml::value<std::string> & val) {
             setHostname(*this, sys_string(*val).trim());
         });
     
     } else if (keyName == "member-of"sv) {
         
-        setConfigValue<std::string>(bool(this->memberOf), keyName, value, [this](const toml::value<std::string> & val){
+        setConfigValue<std::string>(bool(this->memberOf), keyName, value, [&](const toml::value<std::string> & val){
             setMemberOf(*this, sys_string(*val));
         });
         
     } else if (keyName == "smb-conf"sv) {
-        setConfigValue<std::string>(bool(this->smbConf), keyName, value, [this](const toml::value<std::string> & val) {
-            setSmbConf(*this, *val);
+        setConfigValue<std::string>(bool(this->smbConf), keyName, value, [&](const toml::value<std::string> & val) {
+            setSmbConf(*this, *val, &basePath);
         });
         
     } else if (keyName == "metadata"sv) {
         
-        setConfigValue<std::string>(bool(this->metadataFile), keyName, value, [this](const toml::value<std::string> & val) {
-            setMetadataFile(*this, *val);
+        setConfigValue<std::string>(bool(this->metadataFile), keyName, value, [&](const toml::value<std::string> & val) {
+            setMetadataFile(*this, *val, &basePath);
         });
     
     } else
@@ -652,7 +651,7 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
     //Behavior options
     if (keyName == "log-level"sv) {
         
-        setConfigValue<int64_t>(bool(this->logLevel), keyName, value, [this](const toml::value<int64_t> & val) {
+        setConfigValue<int64_t>(bool(this->logLevel), keyName, value, [&](const toml::value<int64_t> & val) {
             if (*val < 0)
                 throw ConfigFileError("log-level value must be greater or equal to 0", LogSeverity::Error, val.source());
             auto decrease = unsigned(*val);
@@ -661,35 +660,35 @@ void CommandLine::parseConfigKey(std::string_view keyName, const toml::node & va
         
     } else if (keyName == "log-file"sv) {
         
-        setConfigValue<std::string>(bool(this->logFile), keyName, value, [this](const toml::value<std::string> & val) {
-            setLogFile(*this, *val);
+        setConfigValue<std::string>(bool(this->logFile), keyName, value, [&](const toml::value<std::string> & val) {
+            setLogFile(*this, *val, &basePath);
         });
         
 #if HAVE_OS_LOG
 
     } else if (keyName == "log-os-log"sv) {
         
-        setConfigValue<bool>(bool(this->logToOsLog), keyName, value, [this](const toml::value<bool> & val) {
+        setConfigValue<bool>(bool(this->logToOsLog), keyName, value, [&](const toml::value<bool> & val) {
             setLogToOsLog(*this, *val);
         });
 #endif
 
     } else if (keyName == "pid-file"sv) {
         
-        setConfigValue<std::string>(bool(this->pidFile), keyName, value, [this](const toml::value<std::string> & val) {
-            setPidFile(*this, *val);
+        setConfigValue<std::string>(bool(this->pidFile), keyName, value, [&](const toml::value<std::string> & val) {
+            setPidFile(*this, *val, &basePath);
         });
         
     } else if (keyName == "user"sv) {
         
-        setConfigValue<std::string>(bool(this->runAs), keyName, value, [this](const toml::value<std::string> & val) {
+        setConfigValue<std::string>(bool(this->runAs), keyName, value, [&](const toml::value<std::string> & val) {
             setRunAs(*this, *val);
         });
         
     } else if (keyName == "chroot"sv) {
         
-        setConfigValue<std::string>(bool(this->chrootDir), keyName, value, [this](const toml::value<std::string> & val) {
-            setChrootDir(*this, *val);
+        setConfigValue<std::string>(bool(this->chrootDir), keyName, value, [&](const toml::value<std::string> & val) {
+            setChrootDir(*this, *val, &basePath);
         });
         
     } else {
@@ -746,11 +745,13 @@ void CommandLine::mergeConfigFile(const std::filesystem::path & path) {
     try {
         auto cfg = toml::parse(std::string_view((const char *)content.data(), content.size()), path.string());
         
+        auto basePath = configFile->parent_path();
+
         for (auto && [key, value] : cfg) {
             
             try {
                 
-                parseConfigKey(key.str(), value);
+                parseConfigKey(key.str(), value, basePath);
                 
             } catch (CommandLine::ConfigFileError & ex) {
                 

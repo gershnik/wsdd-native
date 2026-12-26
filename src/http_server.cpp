@@ -15,7 +15,7 @@ namespace ip = asio::ip;
 
 class HttpServerImpl;
 
-size_t g_httpMaxConnections = 0; //set from main and server manager
+size_t HttpServer::maxAllowedConnections = 0; //set from server manager
 static size_t g_httpConnectionCount = 0;
 static constexpr size_t g_httpMaxConnectionsFromSameAddress = 20;
 static constexpr size_t g_httpMaxContentLength = 256 * 1024;
@@ -244,9 +244,9 @@ void HttpServerImpl::handleConnection(ip::tcp::socket && socket) {
         --g_httpConnectionCount;
     }
 
-    if (g_httpConnectionCount >= g_httpMaxConnections) {
+    if (g_httpConnectionCount >= maxAllowedConnections) {
         WSDLOG_ERROR("{}: too many simultaneous connections ({}, max {}), refusing to accept {}", 
-                     m_serverDesc, g_httpConnectionCount, g_httpMaxConnections, remoteAddr.to_string());
+                     m_serverDesc, g_httpConnectionCount, maxAllowedConnections, remoteAddr.to_string());
         return;
     }
 

@@ -213,17 +213,6 @@ static auto runParent(AppState & appState,
 auto runServer(AppState & appState) -> int {
     
     try {
-        auto fdLimit = appState.getFdLimit();
-        if (fdLimit < 1024)
-            fdLimit = appState.setFdLimit(1024);
-        // We need about 15 global sockets + (4 per address * # of addresses) + at least one
-        // for an HTTP connection on each
-        // server manager will adjust per address, we reserve only 20 globals here
-        if (fdLimit < 26) {
-            WSDLOG_ERROR("The number of file descriptors ({}) available to this process is too low", fdLimit);
-            return EXIT_FAILURE;
-        }
-        
         for ( ; ; ) {
             
             std::optional<ptl::ChildProcess> maybeChildProcess;
@@ -233,8 +222,6 @@ auto runServer(AppState & appState) -> int {
             ptl::Pipe monitorPipe;
             
             appState.reload();
-            
-            g_httpMaxConnections = fdLimit - 20;
             
             if (appState.shouldFork()) {
                 

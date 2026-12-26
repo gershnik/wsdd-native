@@ -46,7 +46,7 @@ private:
     template<class Handler>
     void parseConfigKey(std::string_view keyName, const toml::node & value, Handler h);
     
-    void parseConfigKey(std::string_view keyName, const toml::node & value);
+    void parseConfigKey(std::string_view keyName, const toml::node & value, const std::filesystem::path & basePath);
     
     template<class Expected, class Handler>
     void setConfigValue(bool isSet, std::string_view keyName, const toml::node & value, Handler handler);

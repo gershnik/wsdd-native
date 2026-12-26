@@ -32,20 +32,27 @@ public:
 
     void notify(DaemonStatus status);
 
-    size_t getFdLimit() const noexcept
-        { return m_fdLimit; }
-    
-    size_t setFdLimit(size_t val) {
-        m_fdLimit = setSoftFdLimit(val);
-        return m_fdLimit;
-    }
-
 private:
     void init();
     void refresh();
     void ensureNonRoot();
 
-    void daemonize();
+    class DaemonizeCompletion {
+    public:
+        DaemonizeCompletion(ptl::FileDescriptor && pipe):
+            m_pipe(std::move(pipe))
+        {}
+        DaemonizeCompletion(const DaemonizeCompletion &) = delete;
+        DaemonizeCompletion & operator=(const DaemonizeCompletion &) = delete;
+        DaemonizeCompletion(DaemonizeCompletion &&) = default;
+        DaemonizeCompletion & operator=(DaemonizeCompletion &&) = default;
+
+        void complete();
+    private:
+        ptl::FileDescriptor m_pipe;
+    };
+
+    DaemonizeCompletion daemonize();
 
     void setLogLevel();
     void setLogOutput();
@@ -54,15 +61,12 @@ private:
     static void closeAllExcept(const int * first, const int * last);
 private:
     std::set<int> m_untouchedSignals;
-    Argum::ColorStatus m_envColorStatus;
     CommandLine m_origCommandLine;
     CommandLine m_currentCommandLine;
-    pid_t m_mainPid;
     XmlParserInit m_xmlInit;
+    bool m_consoleIsColor = false;
     
     bool m_isInitialized = false;
-    std::optional<LogSeverity> m_logLevel;
-    std::optional<std::filesystem::path> m_pidFilePath;
     PidFile m_pidFile;
     refcnt_ptr<Config> m_config;
     size_t m_fdLimit;

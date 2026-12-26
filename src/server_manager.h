@@ -7,8 +7,6 @@
 #include "wsd_server.h"
 #include "interface_monitor.h"
 
-extern size_t g_httpMaxConnections;
-
 
 class ServerManager : public InterfaceMonitor::Handler {
 
@@ -24,6 +22,7 @@ public:
         m_httpServerFactory(httpServerFactory),
         m_udpServerFactory(udpServerFactory) {
 
+        HttpServer::maxAllowedConnections = config->httpMaxConnections();
     }
 
     void start() {

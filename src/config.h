@@ -35,8 +35,8 @@ public:
         std::optional<sys_string> hostDescription;
     };
 public:
-    static refcnt_ptr<Config> make(const CommandLine & cmdline) {
-        return refcnt_attach(new Config(cmdline));
+    static refcnt_ptr<Config> make(const CommandLine & cmdline, size_t httpMaxConnections) {
+        return refcnt_attach(new Config(cmdline, httpMaxConnections));
     }
 
     auto instanceIdentifier() const -> size_t               { return m_instanceIdentifier; };
@@ -52,9 +52,10 @@ public:
     auto sourcePort() const -> uint16_t                     { return m_sourcePort; }
     
     auto pageSize() const -> size_t                         { return m_pageSize; }
+    auto httpMaxConnections() const -> size_t               { return m_httpMaxConnections; }
 
 private:
-    Config(const CommandLine & cmdline);
+    Config(const CommandLine & cmdline, size_t httpMaxConnections);
     ~Config() {};
 
 #if CAN_HAVE_APPLE_SAMBA
@@ -84,6 +85,7 @@ private:
     uint16_t m_sourcePort;
     
     size_t m_pageSize;
+    size_t m_httpMaxConnections;
 };
 
 #endif 

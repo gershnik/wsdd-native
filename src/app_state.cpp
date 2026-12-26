@@ -4,71 +4,119 @@
 #include "app_state.h"
 #include "sys_util.h"
 
+// Basic initialization
+// This is called from main and due to the chicken-and-the-egg problem
+// any errors here will be reported to stderr. Keep it basic, exception
+// free as much as possible and do just enough to make AppState functional 
+// based on command line only. Defer everything possible to the init() call
 AppState::AppState(int argc, char ** argv, std::set<int> untouchedSignals):
-    m_untouchedSignals(std::move(untouchedSignals)),
-    m_envColorStatus(Argum::environmentColorStatus()),
-    m_mainPid(getpid()),
-    m_fdLimit(getSoftFdLimit()) {
-        
-    m_origCommandLine.parse(argc, argv, m_envColorStatus);
+    m_untouchedSignals(std::move(untouchedSignals)){
+
+    auto colorStatus = Argum::environmentColorStatus();
+
+    m_origCommandLine.parse(argc, argv, colorStatus);
     m_currentCommandLine = m_origCommandLine;
-}
-
-void AppState::reload() {
-    if (m_origCommandLine.configFile) {
-        
-        m_currentCommandLine = m_origCommandLine;
-        m_currentCommandLine.mergeConfigFile(*m_origCommandLine.configFile);
-        if (!m_isInitialized)
-            init();
-        else
-            refresh();
-        
-    } else if (!m_isInitialized) {
-
-        m_currentCommandLine = m_origCommandLine;
-        init();
-    }
-    
-    m_config = Config::make(m_currentCommandLine);
-}
-
-void AppState::init() {
-
-    setLogLevel();
 
     auto devNull = ptl::FileDescriptor::open("/dev/null", O_RDWR);
     redirectStdFile(stdin, devNull);
-
     if (m_currentCommandLine.daemon) {
         redirectStdFile(stdout, devNull);
         redirectStdFile(stderr, devNull);
-        setLogOutput();
-        devNull.close();
-        daemonize();
     } else {
-
-        setLogOutput();
+        m_consoleIsColor = Argum::shouldUseColor(colorStatus, stdout);
     }
+
+    //set the log level and destination per command line so
+    //everything that follows, including config file load, uses it
+    //and not the defaults
+    setLogLevel();
+    setLogOutput();        
+}
+
+void AppState::reload() {
+    if (!m_isInitialized)
+        init();
+    else
+        refresh();
+    
+    m_config = Config::make(m_currentCommandLine, m_fdLimit - 20);
+}
+
+// The full initialization. Command-line log is already set up,
+// errors will be reported to it and the app has been daemonized if
+// needed. The main goal here is to load the config file, update
+// things based on it and do any other deferrable initialization.
+void AppState::init() {
+    if (m_origCommandLine.configFile) {
+        m_currentCommandLine.mergeConfigFile(*m_origCommandLine.configFile);
+    
+        if (m_currentCommandLine.logLevel != m_origCommandLine.logLevel)
+            setLogLevel();
+
+        if (m_currentCommandLine.logFile != m_origCommandLine.logFile
+#if HAVE_OS_LOG
+            || m_currentCommandLine.logToOsLog != m_origCommandLine.logToOsLog
+#endif
+        ) {
+            setLogOutput();
+        }
+    }
+
+    ensureNonRoot();
+
+    std::optional<DaemonizeCompletion> daemonizeCompletion;
+    if (m_currentCommandLine.daemon)
+        daemonizeCompletion.emplace(daemonize());
 
     setPidFile();
     
-    ensureNonRoot();
+    m_fdLimit = getSoftFdLimit();
+    if (m_fdLimit < 1024)
+        m_fdLimit = setSoftFdLimit(1024);
+    // We need about 15 global sockets + (4 per address * # of addresses) + at least one
+    // for an HTTP connection on each
+    // server manager will adjust per address, we reserve only 20 globals here
+    if (m_fdLimit < 26) {
+        throw std::runtime_error(fmt::format("The number of file descriptors ({}) available to this process is too low", m_fdLimit));
+    } 
+    WSDLOG_DEBUG("File descriptor limit: {}", m_fdLimit);
 
-    m_mainPid = getpid();
+    if (daemonizeCompletion)
+        daemonizeCompletion->complete();
+
     m_isInitialized = true;
 }
 
+// Reloading of config file and updating things based on it
 void AppState::refresh() {
 
-    ensureNonRoot();
-    
-    if (m_currentCommandLine.logLevel != m_logLevel)
-        setLogLevel();
-    
-    setLogOutput();
+    if (!m_origCommandLine.configFile)
+        return;
 
-    if ( m_currentCommandLine.pidFile != m_pidFilePath)
+    auto curLogLevel = m_currentCommandLine.logLevel;
+    auto curLogFile = m_currentCommandLine.logFile;
+#if HAVE_OS_LOG
+    auto curOsLog = m_currentCommandLine.logToOsLog;
+#endif
+    auto curPidFile = m_currentCommandLine.pidFile;
+    
+    m_currentCommandLine = m_origCommandLine;
+    m_currentCommandLine.mergeConfigFile(*m_origCommandLine.configFile);
+
+    if (m_currentCommandLine.logLevel != curLogLevel)
+        setLogLevel();
+
+    if (m_currentCommandLine.logFile != curLogFile
+#if HAVE_OS_LOG
+        || m_currentCommandLine.logToOsLog != curOsLog
+#endif
+    ) {
+        setLogOutput();
+    }
+
+    ensureNonRoot();
+
+    if (m_currentCommandLine.pidFile != curPidFile)
         setPidFile();
 }
 
@@ -92,6 +140,7 @@ void AppState::ensureNonRoot() {
                                 "  * pass `--user username` command line option to specify which account to run network code under\n"
                                 "  * start " WSDDN_PROGNAME " under a non-root account (if using systemd consider DynamicUser approach)"
                 );
+                m_pidFile = PidFile();
                 exit(EXIT_FAILURE);
             }
         }
@@ -145,7 +194,6 @@ void AppState::setLogLevel() {
     } else {
         setMinLogSeverity(LogSeverity::Info);
     }
-    m_logLevel = m_currentCommandLine.logLevel;
 }
 
 void AppState::setLogOutput() {
@@ -169,7 +217,7 @@ void AppState::setLogOutput() {
     }
 #endif
     
-    setLogToConsole(Argum::shouldUseColor(m_envColorStatus, stdout));
+    setLogToConsole(m_consoleIsColor);
 }
 
 void AppState::setPidFile() {
@@ -181,14 +229,12 @@ void AppState::setPidFile() {
     } else {
         m_pidFile = PidFile();
     }
-    m_pidFilePath = m_currentCommandLine.pidFile;
 }
 
 
-void AppState::daemonize() {
+auto AppState::daemonize() -> DaemonizeCompletion {
 
     auto [reportPipeRead, reportPipeWrite] = ptl::Pipe::create();
-    char reportBuf[1];
     
     fflush(stdout);
     fflush(stderr);
@@ -220,7 +266,8 @@ void AppState::daemonize() {
         reportPipeWrite.close();
         int ret = EXIT_FAILURE;
 
-        ssize_t res = readFile(reportPipeRead, reportBuf, 1, ec);
+        char report;
+        ssize_t res = readFile(reportPipeRead, &report, 1, ec);
         if (res == 1) {
             WSDLOG_INFO("Daemon successfully started");
             ret = EXIT_SUCCESS;
@@ -265,8 +312,12 @@ void AppState::daemonize() {
     // 12. Write the daemon PID to a PID file... We handle it later
     // 13. Drop privileges, if possible and applicable... We handle it later
 
-    // 14. From the daemon process, notify the original process started that initialization is complete.
+    return DaemonizeCompletion(std::move(reportPipeWrite));
+}
 
-    reportBuf[0] = 0;
-    writeFile(reportPipeWrite, reportBuf, 1);
+void AppState::DaemonizeCompletion::complete() {
+    // 14. From the daemon process, notify the original process started that initialization is complete.
+    char c = 0;
+    writeFile(m_pipe, &c, 1);
+    m_pipe = ptl::FileDescriptor();
 }

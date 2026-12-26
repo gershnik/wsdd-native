@@ -13,6 +13,9 @@ class HttpServer : public ref_counted<HttpServer> {
     friend ref_counted<HttpServer>;
 
 public:
+    static size_t maxAllowedConnections;
+
+public:
     class Handler {
     public:
         virtual auto handleHttpRequest(std::unique_ptr<XmlDoc> doc) -> std::optional<XmlCharBuffer> = 0;

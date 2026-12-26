@@ -28,7 +28,7 @@ void ServerManager::addAddress(const NetworkInterface & interface, const ip::add
     if (server && server->interface() == interface && server->state() == WsdServer::Running)
         return;
 
-    if (g_httpMaxConnections < 5) {
+    if (HttpServer::maxAllowedConnections < 5) {
         WSDLOG_ERROR("Unable add interface {}, addr {}, there is not enough sockets", interface, addr.to_string());
         return;
     }
@@ -37,9 +37,9 @@ void ServerManager::addAddress(const NetworkInterface & interface, const ip::add
     auto replacing = bool(server);
     server = createServer(interface, addr);
     if (!replacing && server)
-        g_httpMaxConnections -= 4;
+        HttpServer::maxAllowedConnections -= 4;
     else if (replacing && !server)
-        g_httpMaxConnections += 4;
+        HttpServer::maxAllowedConnections += 4;
 }
 
 void ServerManager::removeAddress(const NetworkInterface & interface, const ip::address & addr) {
@@ -55,7 +55,7 @@ void ServerManager::removeAddress(const NetworkInterface & interface, const ip::
     WSDLOG_INFO("Removing interface {}, addr {}", interface, addr.to_string());
     if (server) {
         server->stop(false);
-        g_httpMaxConnections += 4;
+        HttpServer::maxAllowedConnections += 4;
     }
     m_serversByAddress.erase(itServer);
 }
