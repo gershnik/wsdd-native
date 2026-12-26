@@ -413,7 +413,7 @@ void CommandLine::parse(int argc, char * argv[], ColorStatus envColorStatus) {
                argName("NUMBER").
                help("send multicast traffic and receive replies on this port.").
                handler([this](std::string_view val){
-        this->sourcePort = Argum::parseIntegral<unsigned>(val);
+        this->sourcePort = Argum::parseIntegral<uint16_t>(val);
     }));
     
     //Machine info
