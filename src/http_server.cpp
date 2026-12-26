@@ -377,8 +377,16 @@ auto HttpRequestHandler::parseIncoming(const std::byte * first, const std::byte 
             break; case State::InHeader: res = parseHeader(first, last);
             break; case State::InBody: res = parseBody(first, last);
         }
-        if (res.first != ParseResult::Continue)
+        if (res.first == ParseResult::Error)
             return res.first;
+        if (res.first == ParseResult::Done) {
+            if (res.second != last) { //extra bytes in request
+                WSDLOG_WARN("{}: client attempts pipelining - returning an error", m_owner->m_connDesc);
+                m_response = HttpResponse::makeStockResponse(HttpResponse::BadRequest);
+                return ParseResult::Error;
+            }
+            return res.first;
+        }
         first = res.second;
     }
     return ParseResult::Continue;
