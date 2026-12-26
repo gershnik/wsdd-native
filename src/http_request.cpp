@@ -23,7 +23,7 @@ public:
         {}
 
         auto operator*() const -> std::string_view
-            { return {m_current, m_currentEnd}; }
+            { return make_string_view(m_current, m_currentEnd); }
         auto operator++() -> iterator & { 
             m_current = locateStart(m_currentEnd, m_last);
             m_currentEnd = locateEnd(m_current, m_last);

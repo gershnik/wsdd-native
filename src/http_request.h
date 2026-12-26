@@ -58,6 +58,7 @@ private:
 class ContentTypeParser {
 public:
     class ParamIterator {
+        friend ContentTypeParser;
     public:
         using iterator_category = std::forward_iterator_tag;
         using value_type = std::pair<std::string_view, std::string_view>;
@@ -65,12 +66,13 @@ public:
         using pointer = void;
         using reference = std::pair<std::string_view, std::string_view>;
     public:
-        ParamIterator(std::string_view str):
-            m_currentEnd(str.begin()),
-            m_last(str.end())
-        {
-            next();
-        }
+        ParamIterator():
+            m_current(nullptr),
+            m_equals(nullptr),
+            m_currentEnd(nullptr),
+            m_last(nullptr),
+            m_currentValue{}
+        {}
 
         auto operator*() const -> value_type { 
             return {
@@ -96,6 +98,13 @@ public:
             { return rhs.m_current == rhs.m_last; }
 
     private:
+        ParamIterator(const char * first, const char * last):
+            m_currentEnd(first),
+            m_last(last)
+        {
+            next();
+        }
+
         void next() {
             m_currentValue.clear();
             m_current = std::find_if(m_currentEnd, m_last, [](char c) { 
@@ -189,19 +198,23 @@ public:
     }
 
     class ParamsView {
+        friend ContentTypeParser;
     public:
-        ParamsView(std::string_view src): m_src(src) {}
+        ParamsView() = default;
 
         ParamIterator begin() const
-            { return ParamIterator({m_src.begin(), m_src.end()}); }
+            { return ParamIterator(m_first, m_last); }
         ParamIterator end() const
-            { return ParamIterator({m_src.end(), m_src.end()}); }
+            { return ParamIterator(m_last, m_last); }
     private:
-        std::string_view m_src;
+        ParamsView(const char * first, const char * last): m_first(first), m_last(last) {}
+    private:
+        const char * m_first = nullptr;
+        const char * m_last = nullptr;
     };
 
     ParamsView params() const
-        { return ParamsView({m_paramsStart, m_src.end()}); };
+        { return ParamsView(m_paramsStart, m_src.end()); };
 private:
     std::string_view m_src;
     const char * m_typeEnd;
