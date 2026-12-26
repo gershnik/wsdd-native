@@ -25,6 +25,7 @@ This release contains a few changes that are technically "breaking", though unli
 - HTTP request handling is now pedantically correct in how it implements the HTTP protocol and connection management. This doesn't matter for Windows or other known WSD clients but can prevent issues in the future or with misbehaving clients.
 - An HTTP request aborted within an extremely short time window right after being accepted no longer stops the daemon.
 - An HTTP request aborted before being accepted no longer stops further request processing.
+- WSD XML messages with encoding specified via HTTP Content-Type are now handled correctly.
 - Signal handling in the application is now also pedantically correct. Previously signals could have been lost or mishandled in some extremely unlikely timing scenarios.
 - The application now properly manages and accounts for the file descriptor resource limit.
 - Long log messages are no longer truncated when using OS Log on macOS. They are now split into multiple messages instead.

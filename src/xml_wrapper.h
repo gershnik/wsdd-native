@@ -450,8 +450,7 @@ public:
         if (!ret)
             XmlException::raiseFromLastError(); 
         if (encoding) {
-            ret->encoding = xmlStrdup(asXml(encoding));
-            if (!ret->encoding)
+            if (xmlCtxtResetPush(ret.get(), nullptr, 0, filename, (const char *)encoding) != 0)
                 XmlException::raiseFromLastError(); 
         }
         return ret;
