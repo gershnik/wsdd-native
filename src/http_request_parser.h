@@ -15,8 +15,6 @@
 class HttpRequestParser
 {
 private:
-    static constexpr std::tuple<unsigned, unsigned> s_minVersion{1, 0};
-    static constexpr std::tuple<unsigned, unsigned> s_maxVersion{1, 1};
     static constexpr size_t s_maxMethodSize = 10;
     static constexpr size_t s_maxUriSize = 2048;
     static constexpr size_t s_maxHeadersSize = 8192;
@@ -89,10 +87,10 @@ private:
         http_version_t_2,
         http_version_p,
         http_version_slash,
-        http_version_major_start,
         http_version_major,
-        http_version_minor_start,
+        http_version_dot,
         http_version_minor,
+        expecting_method_end_cr,
         expecting_method_end_lf,
         header_line_start,
         header_name,
@@ -104,8 +102,6 @@ private:
 
     std::string m_accumulator1;
     std::string m_accumulator2;
-    unsigned m_versionMajor = 0;
-    unsigned m_versionMinor = 0;
     unsigned m_totalHeadersSize = 0;
 };
 

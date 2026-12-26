@@ -111,18 +111,4 @@ bool HttpRequest::addHeader(const std::string & name, const std::string & value)
 }
 
 
-// auto HttpRequest::getContentType() const -> Outcome<std::optional<std::vector<sys_string>>> {
-//     auto maybeVal = getUniqueHeader(S("Content-Type"));
-//     if (!maybeVal)
-//         return maybeVal.assume_error();
-    
-//     auto val = maybeVal.assume_value();
-
-//     if (!val)
-//         return std::nullopt;
-//     std::vector<sys_string> ret;
-//     val->split(std::back_inserter(ret), S("; "));
-//     return ret;
-// }
-
 

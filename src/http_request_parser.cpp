@@ -5,27 +5,10 @@
 
 #include "http_request_parser.h"
 
-static inline
-auto boundedAddDigit(unsigned & value, unsigned digit, unsigned maxVal) -> bool {
-
-    unsigned val = value;
-    if (maxVal / 10  < val)
-        return false;
-    val *= 10;
-    if (maxVal - digit < val)
-        return false;
-    val += digit;
-
-    value = val;
-    return true;
-}
-
 void HttpRequestParser::reset() {
     m_state = method_start;
     m_accumulator1.clear();
     m_accumulator2.clear();
-    m_versionMajor = 0;
-    m_versionMinor = 0;
     m_totalHeadersSize = 0;
 }
 
@@ -102,63 +85,43 @@ auto HttpRequestParser::consume(HttpRequest & req, uint8_t input) -> ResultType 
     
     case http_version_slash:
         if (input == u8'/') {
-            m_state = http_version_major_start;
-            return Indeterminate;
-        }
-        return Bad;
-    
-    case http_version_major_start:
-        if (isDigit(input)) {
-            unsigned digit = input - '0';
-            if (digit == 0 || digit > std::get<0>(s_maxVersion))
-                return Bad;
-            m_versionMajor = digit; 
             m_state = http_version_major;
             return Indeterminate;
         }
         return Bad;
-  
+    
     case http_version_major:
-        if (input == u8'.') {
-            if (m_versionMajor < std::get<0>(s_minVersion))
-                return Bad;
-            m_state = http_version_minor_start;
-            return Indeterminate;
-        }
         if (isDigit(input)) {
             unsigned digit = input - '0';
-            unsigned maxMajor = std::get<0>(s_maxVersion);
-            if (!boundedAddDigit(m_versionMajor, digit, maxMajor))
+            if (digit != 1)
                 return Bad;
+            req.versionMajor = digit; 
+            m_state = http_version_dot;
             return Indeterminate;
         }
         return Bad;
-    
-    case http_version_minor_start:
-        if (isDigit(input)) {
-            unsigned digit = input - '0';
-            if (m_versionMajor == std::get<0>(s_maxVersion) && digit > std::get<1>(s_maxVersion))
-                return Bad;
-            m_versionMinor = digit;
+  
+    case http_version_dot:
+        if (input == u8'.') {
             m_state = http_version_minor;
             return Indeterminate;
         }
         return Bad;
     
     case http_version_minor:
-        if (input == u8'\r') {
-            if (m_versionMajor == std::get<0>(s_minVersion) && m_versionMinor < std::get<1>(s_minVersion))
-                return Bad;
-            req.versionMajor = m_versionMajor;
-            req.versionMinor = m_versionMinor;
-            m_state = expecting_method_end_lf;
-            return Indeterminate;
-        }
         if (isDigit(input)) {
             unsigned digit = input - '0';
-            unsigned maxMinor = m_versionMajor == std::get<0>(s_maxVersion) ? std::get<1>(s_maxVersion) : std::numeric_limits<unsigned>::max();
-            if (!boundedAddDigit(m_versionMinor, digit, maxMinor))
+            if (digit != 0 && digit != 1)
                 return Bad;
+            req.versionMinor = digit;
+            m_state = expecting_method_end_cr;
+            return Indeterminate;
+        }
+        return Bad;
+    
+    case expecting_method_end_cr:
+        if (input == u8'\r') {
+            m_state = expecting_method_end_lf;
             return Indeterminate;
         }
         return Bad;

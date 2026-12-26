@@ -437,7 +437,12 @@ auto HttpRequestHandler::parseHeader(const std::byte * first, const std::byte * 
 
     WSDLOG_DEBUG("{}: {} {}", m_owner->m_connDesc, m_request.method, m_request.uri);
     
-    if (m_request.method != "POST" || !m_owner->m_owner->isPathAllowed(m_request.uri)) {
+    if (m_request.method != "POST") {
+        m_response = HttpResponse::makeStockResponse(HttpResponse::NotImplemented);
+        return {ParseResult::Error, readEnd};
+    }
+
+    if (!m_owner->m_owner->isPathAllowed(m_request.uri)) {
         m_response = HttpResponse::makeStockResponse(HttpResponse::NotFound);
         return {ParseResult::Error, readEnd};
     }
