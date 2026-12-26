@@ -4,6 +4,8 @@
 #ifndef HEADER_HTTP_REQUEST_H_INCLUDED
 #define HEADER_HTTP_REQUEST_H_INCLUDED
 
+#include "util.h"
+
 class HttpRequest {
 public:
     std::string method;
@@ -72,7 +74,7 @@ public:
 
         auto operator*() const -> value_type { 
             return {
-                {m_current, size_t(m_equals - m_current)},
+                make_string_view(m_current, m_equals),
                 m_currentValue
             }; 
         }
@@ -175,15 +177,15 @@ public:
     }
 
     std::string_view type() const {
-        return {m_src.begin(), m_typeEnd};
+        return make_string_view(m_src.begin(), m_typeEnd);
     }
     std::string_view subType() const {
         if (m_typeEnd == m_subTypeEnd)
             return {};
-        return {m_typeEnd + 1, m_subTypeEnd};
+        return make_string_view(m_typeEnd + 1, m_subTypeEnd);
     }
     std::string_view fullType() const {
-        return {m_src.begin(), m_subTypeEnd};
+        return make_string_view(m_src.begin(), m_subTypeEnd);
     }
 
     class ParamsView {
