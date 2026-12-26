@@ -19,13 +19,19 @@ struct HttpRequest {
 
     auto getContentLength() const -> Outcome<std::optional<size_t>>;
     auto getContentType() const -> Outcome<std::optional<std::vector<sys_string>>>;
-    auto getKeepAlive() const -> bool;
+    auto getShouldClose() const -> bool;
+
+    struct HeaderNameComparator {
+        bool operator()(const sys_string & lhs, const sys_string & rhs) const
+            { return compare_no_case(lhs, rhs) == std::strong_ordering::less;}    
+    };
+
 
     sys_string method;
     sys_string uri;
     unsigned versionMajor;
     unsigned versionMinor;
-    std::multimap<sys_string, sys_string> headers;
+    std::multimap<sys_string, sys_string, HeaderNameComparator> headers;
 };
 
 

@@ -60,11 +60,22 @@ auto HttpRequest::getContentType() const -> Outcome<std::optional<std::vector<sy
     return ret;
 }
 
-auto HttpRequest::getKeepAlive() const -> bool {
-    auto val = getHeaderList(S("Connection"));
-    if (!val)
+auto HttpRequest::getShouldClose() const -> bool {
+    bool hasKeepAlive = false;
+    if (auto val = getHeaderList(S("Connection"))) {
+        std::set<sys_string> items;
+        val->split(std::inserter(items, items.end()), S(", "));
+        for (auto & item: items) {
+            if (item == S("keep-alive"))
+                hasKeepAlive = true;
+            else if (item == S("close"))
+                return true;
+        }
+    }
+    if (this->versionMajor == 1 && this->versionMinor == 0) {
+        return !hasKeepAlive;
+    } else {
         return false;
-    std::set<sys_string> items;
-    val->split(std::inserter(items, items.end()), S(", "));
-    return items.contains(S("keep-alive"));
+    }
 }
+
