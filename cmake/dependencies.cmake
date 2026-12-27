@@ -117,7 +117,9 @@ fetch_dependency(asio)
 
 #################################################
 
+set(CMAKE_MESSAGE_LOG_LEVEL NOTICE)
 FetchContent_MakeAvailable(${DECLARED_DEPENDENCIES})
+unset(CMAKE_MESSAGE_LOG_LEVEL)
 
 foreach(dep ${DECLARED_DEPENDENCIES})
     string(TOUPPER ${dep} udep)
