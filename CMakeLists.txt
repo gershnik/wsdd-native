@@ -312,7 +312,8 @@ endif()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND 
     NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
-    NOT WSDDN_MACOS_SUPPRESS_WRAPPER)
+    NOT WSDDN_MACOS_SUPPRESS_WRAPPER AND 
+    IS_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/installers/mac/wrapper)
 
     add_subdirectory(installers/mac/wrapper wrapper)
 
