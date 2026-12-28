@@ -289,11 +289,11 @@ public:
         xmlFreeDoc(this); 
     }
 
-    static std::unique_ptr<XmlDoc> parseMemory(const void * ptr, int size) {
-        if (auto ret = from(xmlParseMemory((const char *)ptr, size)))
-            return std::unique_ptr<XmlDoc>(ret);
-        XmlException::raiseFromLastError();
-    }
+    // static std::unique_ptr<XmlDoc> parseMemory(const void * ptr, int size) {
+    //     if (auto ret = from(xmlParseMemory((const char *)ptr, size)))
+    //         return std::unique_ptr<XmlDoc>(ret);
+    //     XmlException::raiseFromLastError();
+    // }
 
     static std::unique_ptr<XmlDoc> readMemory(const void * ptr, int size, const char * url = nullptr, 
                                               const char * encoding = nullptr, int options = 0) {
