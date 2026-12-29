@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
-This release contains a few changes that are technically "breaking", though unlikely to really affect anybody. The major version will be incremented to reflect this.
+This release contains a few changes that are technically "breaking", though unlikely to really affect anybody. The major version has been incremented to reflect this.
 
 ### Added
 - The application now supports running as a `notify-reload` service under systemd.
