@@ -54,7 +54,7 @@ void formatLogTime(system_clock::time_point now, FmtSucksBuffer & buffer) {
     buffer.append(g_lastFormattedTime.second.data(), 
                   g_lastFormattedTime.second.data() + g_lastFormattedTime.second.size());
     buffer.push_back('.');
-    fmt::format_to(fmt::appender(buffer), "{:06}]", remainder.count());
+    fmt::format_to(fmt::appender(buffer), "{:06}Z]", remainder.count());
 }
 
 void setLogToFile(const std::filesystem::path & filename) {
