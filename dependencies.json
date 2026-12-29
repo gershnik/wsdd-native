@@ -21,11 +21,11 @@
         "md5": "3638c6732b795a3eb4c9c7e2db1cca7d"
     },
     "isptr": {
-        "version": "v1.14",
+        "version": "0521109000210a1993659aef0f615e74d82b38e4",
         "url": "https://github.com/gershnik/intrusive_shared_ptr/tarball/${version}",
         "homepage": "https://github.com/gershnik/intrusive_shared_ptr",
-        "sha256": "b79eb9ae2e3241dd2b38f8894d45697e0b78dcc3d84e8a0a6dc92812cb2ebb30",
-        "md5": "1f95741afa2a4fa87e1aac07760f198d"
+        "sha256": "b353f1b26bed4b992afd4488842baffaef65b3538b98934ab5836e1b4452d6a6",
+        "md5": "c274a65506da856e0cb5416d4be7d9be"
     },
     "LibXml2": {
         "version": "v2.15.4",
