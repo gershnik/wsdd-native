@@ -359,6 +359,11 @@ journalctl -u wsddn
 
 The package is available on the [AUR][aur] at https://aur.archlinux.org/packages/wsdd-native 
 
+<details>
+
+<summary>Usage (click to expand)</summary>
+<br>
+
 If you have UFW firewall running, do:
 
 ```bash
