@@ -27,9 +27,6 @@ jobs:
       matrix:
         include:
         - {os: ubuntu-22.04, compiler: gcc, version: 11 }
-        #- {os: ubuntu-22.04, compiler: gcc, version: 12 }
-        #- {os: ubuntu-22.04, compiler: gcc, version: 13 }
-        #- {os: ubuntu-24.04, compiler: gcc, version: 14 }
           
         - {os: ubuntu-22.04, compiler: clang, version: 13 }
         - {os: ubuntu-22.04, compiler: clang, version: 14 }
@@ -39,16 +36,15 @@ jobs:
         - {os: ubuntu-24.04, compiler: clang, version: 18 }
         - {os: ubuntu-24.04, compiler: clang, version: 19 }
         - {os: ubuntu-24.04, compiler: clang, version: 20 }
-        - {os: ubuntu-24.04, compiler: clang, version: 21 }
-        - {os: ubuntu-24.04, compiler: clang, version: 22 }
+        - {os: ubuntu-26.04, compiler: clang, version: 21 }
+        - {os: ubuntu-26.04, compiler: clang, version: 22 }
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsystemd-dev
 
           if [[ '${{ matrix.compiler }}' == 'clang' ]]; then
             wget https://apt.llvm.org/llvm.sh
@@ -88,13 +84,13 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install pre-requisites
       run: |
         apt-get update
         apt-get install -y ninja-build cmake
-        apt-get install -y python3-dev libsystemd-dev
+        apt-get install -y python3-dev
 
     - name: Configure
       shell: bash
@@ -121,7 +117,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         
       - name: Configure
         run: |
@@ -165,14 +161,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup system
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake gcc-multilib g++-multilib
-          sudo apt-get install -y python3-dev libsystemd-dev:i386
+          sudo apt-get install -y python3-dev
 
       - name: Configure
         shell: bash

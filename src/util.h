@@ -39,15 +39,6 @@ struct WindowsWorkgroup {
 
 using MemberOf = std::variant<WindowsWorkgroup, WindowsDomain>;
 
-enum class DaemonType {
-    Unix
-#if HAVE_SYSTEMD
-    , Systemd
-#endif
-#if HAVE_LAUNCHD
-    , Launchd
-#endif
-};
 
 struct NetworkInterface {
     NetworkInterface(int idx, const char * first, const char * last):
@@ -163,6 +154,29 @@ template<class T, class Arg>
 constexpr decltype(auto) makeDependentOn(Arg && arg) {
     return std::forward<Arg>(arg);
 }
+
+inline void redirectStdFile(FILE * from, const ptl::FileDescriptor & to) {
+
+    fflush(from);
+    duplicateTo(to, from); //yes, reversed! we make the descriptor "get into" FILE
+}
+
+inline size_t getSoftFdLimit() {
+    rlimit lim = ptl::getResourceLimit(RLIMIT_NOFILE);
+    return size_t(std::min(lim.rlim_cur, rlim_t(std::numeric_limits<size_t>::max())));
+}
+
+inline size_t setSoftFdLimit(size_t val) {
+    rlimit lim = ptl::getResourceLimit(RLIMIT_NOFILE);
+    lim.rlim_cur = std::min(rlim_t(val), lim.rlim_max);
+    ptl::setResourceLimit(RLIMIT_NOFILE, lim);
+    return size_t(std::min(lim.rlim_cur, rlim_t(std::numeric_limits<size_t>::max())));
+}
+
+//not all compilers have the two pointers constructor
+template<class Char>
+inline std::basic_string_view<Char> make_string_view(const Char * first, const Char * last) 
+    { return std::basic_string_view<Char>(first, size_t(last - first)); }
 
 
 extern std::mt19937 g_Random; 

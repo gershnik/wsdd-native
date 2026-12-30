@@ -5,6 +5,7 @@
 #define HEADER_SYS_UTIL_H_INCLUDED
 
 #include "util.h"
+#include "logger.h"
 
 #if CAN_HAVE_FAILFS
 
@@ -74,32 +75,6 @@ private:
     std::pair<uid_t, gid_t> m_data;
 };
 
-#if HAVE_SYSTEMD
-
-class SystemdLevelFormatter : public spdlog::custom_flag_formatter
-{
-public:
-    void format(const spdlog::details::log_msg & msg, const std::tm &, spdlog::memory_buf_t & dest) override
-    {
-        std::string_view level;
-        switch(msg.level) {
-            case SPDLOG_LEVEL_CRITICAL:   level = SD_CRIT;    break;
-            case SPDLOG_LEVEL_ERROR:      level = SD_ERR;     break;
-            case SPDLOG_LEVEL_WARN:       level = SD_WARNING; break;
-            case SPDLOG_LEVEL_INFO:       level = SD_INFO;    break;
-            default:                      level = SD_DEBUG;   break;
-        }
-        dest.append(level.data(), level.data() + level.size());
-    }
-
-    std::unique_ptr<custom_flag_formatter> clone() const override
-    {
-        return spdlog::details::make_unique<SystemdLevelFormatter>();
-    }
-};
-
-#endif
-
 #if HAVE_OS_LOG
 
     inline void emit_os_log(os_log_t log, os_log_type_t type, const char *s) noexcept {
@@ -142,33 +117,6 @@ public:
     private:
         static os_log_t s_handle;
         static const char * s_category;
-    };
-
-    template<typename Mutex>
-    class OsLogSink : public spdlog::sinks::base_sink<Mutex>
-    {
-        using super = spdlog::sinks::base_sink<Mutex>;
-    protected:
-        void sink_it_(const spdlog::details::log_msg& msg) override {
-
-            spdlog::memory_buf_t formatted;
-            super::formatter_->format(msg, formatted);
-            formatted.append(std::array{'\0'});
-
-            os_log_type_t type;
-            switch(msg.level) {
-                case SPDLOG_LEVEL_CRITICAL:   type = OS_LOG_TYPE_FAULT;     break;
-                case SPDLOG_LEVEL_ERROR:      type = OS_LOG_TYPE_ERROR;     break;
-                case SPDLOG_LEVEL_WARN:       type = OS_LOG_TYPE_DEFAULT;   break;
-                case SPDLOG_LEVEL_INFO:       type = OS_LOG_TYPE_INFO;      break;
-                default:                      type = OS_LOG_TYPE_DEBUG;     break;
-            }
-
-            emit_os_log(OsLogHandle::get(), type, formatted.data());
-        }
-
-        void flush_() override {
-        }
     };
 
 #endif

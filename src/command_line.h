@@ -6,10 +6,11 @@
 
 #include "sys_util.h"
 #include "util.h"
+#include "logger.h"
 
 struct CommandLine {
     std::optional<std::filesystem::path> configFile;
-    std::optional<DaemonType> daemonType;
+    bool daemon = false;
     
     std::vector<sys_string> interfaces;
     std::vector<sys_string> includePatterns;
@@ -26,7 +27,7 @@ struct CommandLine {
     
     std::optional<std::filesystem::path> metadataFile;
     
-    std::optional<spdlog::level::level_enum> logLevel;
+    std::optional<LogSeverity> logLevel;
     std::optional<std::filesystem::path> logFile;
 #if HAVE_OS_LOG
     std::optional<bool> logToOsLog;
@@ -45,7 +46,7 @@ private:
     template<class Handler>
     void parseConfigKey(std::string_view keyName, const toml::node & value, Handler h);
     
-    void parseConfigKey(std::string_view keyName, const toml::node & value);
+    void parseConfigKey(std::string_view keyName, const toml::node & value, const std::filesystem::path & basePath);
     
     template<class Expected, class Handler>
     void setConfigValue(bool isSet, std::string_view keyName, const toml::node & value, Handler handler);

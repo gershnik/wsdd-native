@@ -24,12 +24,22 @@ void ServerManager::onFatalInterfaceMonitorError(asio::error_code ec) {
 
 void ServerManager::addAddress(const NetworkInterface & interface, const ip::address & addr) {
     auto & server = m_serversByAddress[addr];
-    
+
     if (server && server->interface() == interface && server->state() == WsdServer::Running)
         return;
+
+    if (HttpServer::maxAllowedConnections < 5) {
+        WSDLOG_ERROR("Unable add interface {}, addr {}, there is not enough sockets", interface, addr.to_string());
+        return;
+    }
     
     WSDLOG_INFO("Adding interface {}, addr {}", interface, addr.to_string());
+    auto replacing = bool(server);
     server = createServer(interface, addr);
+    if (!replacing && server)
+        HttpServer::maxAllowedConnections -= 4;
+    else if (replacing && !server)
+        HttpServer::maxAllowedConnections += 4;
 }
 
 void ServerManager::removeAddress(const NetworkInterface & interface, const ip::address & addr) {
@@ -43,8 +53,9 @@ void ServerManager::removeAddress(const NetworkInterface & interface, const ip::
         return;
     
     WSDLOG_INFO("Removing interface {}, addr {}", interface, addr.to_string());
-    if (server)
+    if (server) {
         server->stop(false);
+        HttpServer::maxAllowedConnections += 4;
+    }
     m_serversByAddress.erase(itServer);
-        
 }

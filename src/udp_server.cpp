@@ -260,7 +260,7 @@ private:
                     continue;
                 }
 
-                if (spdlog::should_log(spdlog::level::trace))
+                if (shouldLog(LogSeverity::Trace))
                     WSDLOG_TRACE("{}: received from {}:{}: {}", m_serverDesc, m_recvSender.address().to_string(), m_recvSender.port(),
                                 std::string_view((const char *)m_recvBuffer.data(), bytesRecvd));
                 else
@@ -347,7 +347,7 @@ private:
             }
         };
 
-        if (spdlog::should_log(spdlog::level::trace))
+        if (shouldLog(LogSeverity::Trace))
             WSDLOG_TRACE("{}: sending to {}:{}: {}", m_serverDesc, dest.address().to_string(), m_recvSender.port(),
                           std::string_view((const char *)buffer.begin()->data(), buffer.begin()->size()));
         else

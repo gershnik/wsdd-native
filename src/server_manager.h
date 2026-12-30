@@ -22,6 +22,7 @@ public:
         m_httpServerFactory(httpServerFactory),
         m_udpServerFactory(udpServerFactory) {
 
+        HttpServer::maxAllowedConnections = config->httpMaxConnections();
     }
 
     void start() {

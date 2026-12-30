@@ -88,6 +88,20 @@ check_cxx_source_compiles("
     }"
 HAVE_ABI_CXA_THROW)
 
+block()
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    check_cxx_source_compiles("
+        #include <chrono>
+        int main() {
+            std::chrono::system_clock::time_point now;
+            std::chrono::time_point<std::chrono::system_clock, std::chrono::days> days;
+            std::chrono::year_month_day date{days};
+            std::chrono::hh_mm_ss time{now - days};
+        }" 
+    HAVE_STD_CHRONO_YMD)
+endblock()
+
 # The following section looks up runtime paths at build time. 
 # Depending on a setup this might or might not work for cross-compiling
 # Thus the kill-switch WSDDN_NO_TARGET_PATHS_DETECTION. 
@@ -157,48 +171,6 @@ if (NOT WSDDN_NO_TARGET_PATHS_DETECTION)
             else()
                 message(STATUS "Looking for addgroup - not found")
             endif()
-        endif()
-
-    endif()
-
-    if (WSDDN_WITH_SYSTEMD STREQUAL "yes" OR WSDDN_WITH_SYSTEMD STREQUAL "auto" AND NOT DEFINED CACHE{HAVE_SYSTEMD})
-
-        message(CHECK_START "Looking for systemd")
-
-        find_library(LIBSYSTEMD_LIBRARY NAMES systemd systemd-daemon)
-
-        if (LIBSYSTEMD_LIBRARY)
-            if(IS_SYMLINK "${LIBSYSTEMD_LIBRARY}")
-                file(READ_SYMLINK "${LIBSYSTEMD_LIBRARY}" LIBSYSTEMD_SO)
-                if(NOT IS_ABSOLUTE "${LIBSYSTEMD_SO}")
-                    get_filename_component(dir "${LIBSYSTEMD_LIBRARY}" DIRECTORY)
-                    set(LIBSYSTEMD_SO "${dir}/${LIBSYSTEMD_SO}")
-                endif()
-            else()
-                set(LIBSYSTEMD_SO "${LIBSYSTEMD_LIBRARY}")
-            endif()
-
-            set(LIBSYSTEMD_SO "${LIBSYSTEMD_SO}"  CACHE INTERNAL "" FORCE)
-        endif()
-
-        cmake_push_check_state(RESET)
-        set(CMAKE_REQUIRED_LIBRARIES ${LIBSYSTEMD_LIBRARY})
-        check_include_files(systemd/sd-daemon.h HAVE_SYSTEMD_SD_DAEMON_H)
-        check_function_exists(sd_notify HAVE_SYSTEMD_SD_NOTIFY)
-        cmake_pop_check_state()
-
-        if (HAVE_SYSTEMD_SD_DAEMON_H AND HAVE_SYSTEMD_SD_NOTIFY AND LIBSYSTEMD_SO)
-
-            set(HAVE_SYSTEMD ON CACHE INTERNAL "")
-            message(CHECK_PASS "found in ${LIBSYSTEMD_SO}")
-
-        else()
-
-            message(CHECK_FAIL "not found")
-            if (WSDDN_WITH_SYSTEMD STREQUAL "yes")
-                message(FATAL_ERROR "systemd is required but not found")
-            endif()
-
         endif()
 
     endif()

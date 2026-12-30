@@ -5,33 +5,29 @@ import json
 import hashlib
 
 from pathlib import Path
-from urllib.request import urlretrieve
-from urllib.error import HTTPError
+from urllib.request import urlopen
+from urllib.error import URLError
 
 MYDIR = Path(__file__).parent
 
 
 
 def hash_url(url):
+    sha256 = hashlib.sha256()
+    md5 = hashlib.md5()
+    buffer = bytearray(4096)
+    view = memoryview(buffer)
     try:
-        path, _ = urlretrieve(url)
-    except HTTPError as err:
-        raise RuntimeError(f'Unable to download {url}: {err}') from err
-    try:
-        sha256 = hashlib.sha256()
-        md5 = hashlib.md5()
-        buffer = bytearray(4096)
-        view = memoryview(buffer)
-        with open(path, 'rb') as f:
+        with urlopen(url) as f:
             while True:
                 size = f.readinto(buffer)
                 if size == 0:
                     break
                 sha256.update(view[:size])
                 md5.update(view[:size])
-        return sha256.hexdigest(), md5.hexdigest()
-    finally:
-        Path(path).unlink()
+    except URLError as err:
+        raise RuntimeError(f'Unable to download {url}: {err}') from err
+    return sha256.hexdigest(), md5.hexdigest()
 
 def main():
     parser = argparse.ArgumentParser()

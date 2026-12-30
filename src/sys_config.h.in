@@ -13,10 +13,8 @@
 #cmakedefine01 HAVE_EXECINFO_H
 #cmakedefine01 HAVE_CXXABI_H
 #cmakedefine01 HAVE_ABI_CXA_THROW
-#cmakedefine01 HAVE_SYSTEMD
+#cmakedefine01 HAVE_STD_CHRONO_YMD
 #cmakedefine01 IS_ALPINE_LINUX
-
-#cmakedefine LIBSYSTEMD_SO "${LIBSYSTEMD_SO}"
 
 #cmakedefine USERADD_PATH "${USERADD_PATH}"
 #cmakedefine GROUPADD_PATH "${GROUPADD_PATH}"
@@ -58,6 +56,10 @@
 #define HAVE_APPLE_USER_CREATION WSDDN_PLATFORM_APPLE
 #define HAVE_LAUNCHD WSDDN_PLATFORM_APPLE
 #define HAVE_OS_LOG WSDDN_PLATFORM_APPLE && __MAC_OS_X_VERSION_MIN_REQUIRED >= 101200
+
+#if defined(__linux__)
+    #define CAN_HAVE_SYSTEMD 1
+#endif
 
 #if defined(__linux__) && \
       (!defined(__mips__) || _MIPS_SIM == _ABIO32 || _MIPS_SIM == _ABI64 || _MIPS_SIM == _ABIN32)

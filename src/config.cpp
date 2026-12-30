@@ -4,9 +4,10 @@
 #include "config.h"
 #include "command_line.h"
 
-Config::Config(const CommandLine & cmdline):
+Config::Config(const CommandLine & cmdline, size_t httpMaxConnections):
     m_instanceIdentifier(time(nullptr)),
-    m_pageSize(size_t(ptl::systemConfig(_SC_PAGESIZE).value_or(4096))) {
+    m_pageSize(size_t(ptl::systemConfig(_SC_PAGESIZE).value_or(4096))),
+    m_httpMaxConnections(httpMaxConnections) {
         
     m_hopLimit = cmdline.hoplimit.value_or(1);
     m_allowedAddressFamily = cmdline.allowedAddressFamily.value_or(BothIPv4AndIPv6);

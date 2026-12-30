@@ -195,7 +195,7 @@ private:
 
             auto end = m_recvBuffer.data() + m_recvOffset + bytesRead;
             auto last = parseTable(m_recvBuffer.data(), end, /*sequential*/false);
-            memcpy(m_recvBuffer.data(), last, end - last);
+            memmove(m_recvBuffer.data(), last, end - last);
             m_recvOffset = end - last;
 
             read();

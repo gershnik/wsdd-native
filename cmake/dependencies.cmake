@@ -103,19 +103,25 @@ set(LIBXML2_WITH_PYTHON OFF)
 set(LIBXML2_WITH_LEGACY OFF)
 set(LIBXML2_WITH_MODULES OFF)
 set(LIBXML2_WITH_PROGRAMS OFF)
+set(LIBXML2_WITH_CATALOG OFF)
+set(LIBXML2_WITH_DEBUG OFF)
+set(LIBXML2_WITH_VALID OFF)
+set(LIBXML2_WITH_XINCLUDE OFF)
+set(LIBXML2_WITH_XPTR OFF)
+set(LIBXML2_WITH_C14N OFF)
+set(LIBXML2_WITH_READER OFF)
+set(LIBXML2_WITH_WRITER OFF)
+set(LIBXML2_WITH_PATTERN OFF)
+set(LIBXML2_WITH_REGEXPS OFF)
+set(LIBXML2_WITH_SCHEMAS OFF)
+set(LIBXML2_WITH_RELAXNG OFF)
+set(LIBXML2_WITH_ISO8859X OFF)
+set(LIBXML2_WITH_SAX1 OFF)
 
 fetch_dependency(LibXml2)
 
 set(FMT_INSTALL OFF)
 fetch_dependency(fmt)
-
-set(SPDLOG_NO_ATOMIC_LEVELS ON CACHE BOOL "prevent spdlog from using of std::atomic log levels (use only if your code never modifies log levels concurrently)")
-set(SPDLOG_NO_TLS ON CACHE BOOL "prevent spdlog from using thread local storage")
-set(SPDLOG_FMT_EXTERNAL ON CACHE BOOL "Use external fmt library instead of bundled")
-if (NOT HAVE_TM_TM_GMTOFF)
-    set(SPDLOG_NO_TZ_OFFSET ON CACHE BOOL "Omit %z timezone offset (use on platforms without tm_gmtoff)")
-endif()
-fetch_dependency(spdlog)
 
 fetch_dependency(tomlplusplus)
 fetch_dependency(outcome
@@ -125,7 +131,9 @@ fetch_dependency(asio)
 
 #################################################
 
+set(CMAKE_MESSAGE_LOG_LEVEL NOTICE)
 FetchContent_MakeAvailable(${DECLARED_DEPENDENCIES})
+unset(CMAKE_MESSAGE_LOG_LEVEL)
 
 foreach(dep ${DECLARED_DEPENDENCIES})
     string(TOUPPER ${dep} udep)

@@ -5,6 +5,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+This release contains a few changes that are technically "breaking", though unlikely to really affect anybody. The major version has been incremented to reflect this.
+
+### Added
+- The application now supports running as a `notify-reload` service under systemd.
+
+### Changed
+- Running under systemd is now detected entirely at runtime, and the application adjusts its behavior accordingly. As a result:
+  - The `--systemd` command-line option has become a no-op. It is kept for backward compatibility and will be removed in a future major release.
+  - The `WSDDN_WITH_SYSTEMD` CMake configuration option is no longer used and ignored if passed.
+  - You no longer need systemd development libraries to build wsddn with systemd support.
+- The `--launchd` command-line option that hasn't actually done anything for a long time is now documented as being a no-op and obsolete. It will be removed in a future major release.
+- Relative paths in the config file are now resolved relative to the config file's directory and not the
+  current working directory.
+- The dependency on the seemingly no-longer-maintained spdlog library has been removed. The `WSDDN_PREFER_SYSTEM_SPDLOG` CMake option is no longer used and ignored.
+- Timestamps in log files are now in UTC rather than local time.
+- The configuration file now supports TOML 1.1 syntax (if the app is built with the bundled tomlplusplus library).
+- Updated 3rd party dependencies
+
+### Fixed
+- HTTP request handling is now pedantically correct in how it implements the HTTP protocol and connection management. This doesn't matter for Windows or other known WSD clients but can prevent issues in the future or with misbehaving clients.
+- An HTTP request aborted within an extremely short time window right after being accepted no longer stops the daemon.
+- An HTTP request aborted before being accepted no longer stops further request processing.
+- WSD XML messages with encoding specified via HTTP Content-Type are now handled correctly.
+- WSD XML message processing now fully conforms to the WSD protocol. Some message types (never sent by Windows) that previously would have been rejected as invalid are now handled correctly.
+- Signal handling in the application is now also pedantically correct. Previously signals could have been lost or mishandled in some extremely unlikely timing scenarios.
+- The application now properly manages and accounts for the file descriptor resource limit.
+- Long log messages are no longer truncated when using OS Log on macOS. They are now split into multiple messages instead.
+
 ## [1.28] - 2026-10-20
 
 ### Changed

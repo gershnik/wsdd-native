@@ -29,6 +29,16 @@ inline const char8_t * xml_str(const std::string & str) {
     return reinterpret_cast<const char8_t *>(str.c_str());
 }
 
+inline std::u8string_view viewOf(const std::unique_ptr<char8_t, decltype(xmlFree)> & str) {
+    auto ptr = str.get();
+    return {ptr, ptr ? strlen(reinterpret_cast<const char *>(ptr)) : 0};
+}
+
+template<class Char>
+inline bool is_xml_whitespace(Char c) {
+    return c == Char(u8' ') || c == Char(u8'\t') || c == Char(u8'\r') || c == Char(u8'\n');
+}
+
 class XmlCharBuffer {
 private:
     struct Free {
@@ -242,12 +252,11 @@ public:
     XmlNode * parent() const
         { return XmlNode::from(c_ptr(this)->parent); }
 
-    sys_string getContent() const {
+    std::unique_ptr<char8_t, decltype(xmlFree)> getContent() const {
         auto chars = asNative(xmlNodeGetContent(this));
         if (!chars)
             XmlException::raiseFromLastErrorIfPresent();
-        std::unique_ptr<char8_t, decltype(xmlFree)> holder(chars, xmlFree);
-        return sys_string(chars);
+        return std::unique_ptr<char8_t, decltype(xmlFree)>(chars, xmlFree);
     }
     
     void setContent(const char8_t * content);
@@ -280,11 +289,11 @@ public:
         xmlFreeDoc(this); 
     }
 
-    static std::unique_ptr<XmlDoc> parseMemory(const void * ptr, int size) {
-        if (auto ret = from(xmlParseMemory((const char *)ptr, size)))
-            return std::unique_ptr<XmlDoc>(ret);
-        XmlException::raiseFromLastError();
-    }
+    // static std::unique_ptr<XmlDoc> parseMemory(const void * ptr, int size) {
+    //     if (auto ret = from(xmlParseMemory((const char *)ptr, size)))
+    //         return std::unique_ptr<XmlDoc>(ret);
+    //     XmlException::raiseFromLastError();
+    // }
 
     static std::unique_ptr<XmlDoc> readMemory(const void * ptr, int size, const char * url = nullptr, 
                                               const char * encoding = nullptr, int options = 0) {
@@ -450,8 +459,7 @@ public:
         if (!ret)
             XmlException::raiseFromLastError(); 
         if (encoding) {
-            ret->encoding = xmlStrdup(asXml(encoding));
-            if (!ret->encoding)
+            if (xmlCtxtResetPush(ret.get(), nullptr, 0, filename, (const char *)encoding) != 0)
                 XmlException::raiseFromLastError(); 
         }
         return ret;
