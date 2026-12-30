@@ -357,39 +357,7 @@ journalctl -u wsddn
 
 ### Arch Linux
 
-The source package is available on the [AUR][aur] at https://aur.archlinux.org/packages/wsdd-native 
-
-Pre-built packages are available in a custom `pacman` repository.
-
-Architectures supported: `x86_64` and `aarch64`
-
-<details>
-
-<summary>Setup and usage (click to expand)</summary>
-<br>
-
-To set up the repository:
-
-1. Import the repository PGP key
-  ```bash
-  sudo pacman-key --recv-keys 'CF567A58C5DB9C6908C6E87E6EBB54370005A361' \
-    && sudo pacman-key --lsign-key 'CF567A58C5DB9C6908C6E87E6EBB54370005A361'
-  ```
-2. Add the repository configuration to `/etc/pacman.conf`
-  ```ini
-  [gershnik]
-  Server = https://www.gershnik.com/arch-repo/$arch
-  ```
-3. Refresh the package databases
-  ```bash
-  sudo pacman -Sy
-  ```
-
-Once the repository is set up you can install `wsdd-native` as usual via:
-
-```bash
-sudo pacman -S wsdd-native
-```
+The package is available on the [AUR][aur] at https://aur.archlinux.org/packages/wsdd-native 
 
 If you have UFW firewall running, do:
 
