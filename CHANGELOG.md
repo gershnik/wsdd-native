@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [2.0] - 2026-12-29
+
 This release contains a few changes that are technically "breaking", though unlikely to really affect anybody. The major version has been incremented to reflect this.
 
 ### Added
@@ -335,3 +337,4 @@ This release contains a few changes that are technically "breaking", though unli
 [1.26]: https://github.com/gershnik/wsdd-native/releases/v1.26
 [1.27]: https://github.com/gershnik/wsdd-native/releases/v1.27
 [1.28]: https://github.com/gershnik/wsdd-native/releases/v1.28
+[2.0]: https://github.com/gershnik/wsdd-native/releases/v2.0
