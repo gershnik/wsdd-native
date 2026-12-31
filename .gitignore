@@ -1,9 +1,10 @@
 out/
 __pycache__/
 .vscode/
+.idea/
+.zed/
 .devcontainer/
 
 LLDBInitFile
 .DS_Store
-env.cmake
 
