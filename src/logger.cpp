@@ -1,3 +1,6 @@
+// Copyright (c) 2022, Eugene Gershnik
+// SPDX-License-Identifier: BSD-3-Clause
+
 #include "logger.h"
 #include "sys_util.h"
 #include "util.h"
