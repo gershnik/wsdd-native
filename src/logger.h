@@ -67,8 +67,6 @@ inline void setMinLogSeverity(LogSeverity severity) {
     g_minLogSeverity.store(severity, std::memory_order_release); 
 }
 
-void doLog(LogSeverity severity, std::string_view str);
-
 struct LogMutex {
     static void lock() noexcept
         { s_logLock.lock_read(); }
